@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Uberタクシー ドライバー用</title>
+<style>
+  :root{
+    --bg:#101114; --sheet:#ffffff; --ink:#14151a; --sub:#5b5e66; --line:#e7e8ec;
+    --blue:#276ef1; --blue-d:#1b54c4; --green:#048848; --red:#d92d20; --amber:#b54708;
+    --chip:#f1f2f5; --card:#f7f8fa; --shadow:0 -8px 32px rgba(0,0,0,.22);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --sheet:#1b1c20; --ink:#f4f5f7; --sub:#a7abb5; --line:#303238;
+      --chip:#26282e; --card:#222329; --shadow:0 -8px 32px rgba(0,0,0,.55); }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,select{font:inherit}
+  button{cursor:pointer; border:0; min-height:44px}
+  .app{max-width:520px; margin:0 auto; height:100dvh; display:flex; flex-direction:column;
+    background:var(--sheet); box-shadow:0 0 48px rgba(0,0,0,.5); position:relative; overflow:hidden}
+
+  /* top bar */
+  .topbar{display:flex; align-items:center; gap:10px; padding:10px 14px; background:#000; color:#fff; z-index:5}
+  .status-pill{display:inline-flex; align-items:center; gap:7px; font-weight:700; font-size:14px;
+    background:#1e1f24; border-radius:999px; padding:7px 13px; min-height:36px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#8a8f98}
+  .dot.on{background:#2ecc71; box-shadow:0 0 0 4px rgba(46,204,113,.25)}
+  .topbar .sp{flex:1}
+  .topstat{text-align:right; line-height:1.15}
+  .topstat b{font-size:16px}
+  .topstat span{display:block; font-size:11px; color:#b9bcc4}
+
+  /* map */
+  .mapwrap{position:relative; flex:1 1 auto; min-height:230px; background:#dfe6dd}
+  .mapwrap iframe{position:absolute; inset:0; width:100%; height:100%; border:0; z-index:1}
+  .map-loading{position:absolute; inset:0; display:flex; flex-direction:column; gap:8px;
+    align-items:center; justify-content:center; color:#3c4043; font-weight:700; font-size:14px;
+    background:linear-gradient(160deg,#e8f0e4,#dfe9f5 55%,#e6e2d8); text-align:center; padding:20px}
+  .map-loading .pin{font-size:34px}
+  .map-badge{position:absolute; left:10px; top:10px; z-index:3; background:rgba(0,0,0,.78); color:#fff;
+    font-size:12px; font-weight:700; border-radius:999px; padding:7px 12px; pointer-events:none}
+  .map-actions{position:absolute; right:10px; top:10px; z-index:3; display:flex; flex-direction:column; gap:8px}
+  .map-actions a,.map-actions button{display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px;
+    padding:0 12px; border-radius:12px; background:#fff; color:#14151a; font-size:13px; font-weight:700;
+    text-decoration:none; box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .eta-float{position:absolute; left:50%; transform:translateX(-50%); bottom:12px; z-index:3;
+    background:#000; color:#fff; border-radius:14px; padding:9px 16px; font-weight:800; font-size:17px;
+    box-shadow:0 4px 16px rgba(0,0,0,.35); white-space:nowrap}
+  .eta-float small{display:block; font-size:11px; font-weight:600; color:#c9ccd4; text-align:center}
+
+  /* sheet */
+  .sheet{background:var(--sheet); border-radius:22px 22px 0 0; box-shadow:var(--shadow);
+    margin-top:-18px; z-index:4; padding:8px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    overflow-y:auto; max-height:64dvh; flex:0 1 auto}
+  .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+  h1{font-size:22px; margin:0 0 4px; letter-spacing:.01em}
+  h2{font-size:17px; margin:18px 0 8px}
+  .sub{color:var(--sub); font-size:14px; line-height:1.55; margin:0}
+  .row{display:flex; align-items:center; gap:10px}
+  .grow{flex:1; min-width:0}
+  .btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+    border-radius:14px; font-weight:800; font-size:17px; padding:15px 16px; min-height:56px}
+  .btn-blue{background:var(--blue); color:#fff}
+  .btn-blue:active{background:var(--blue-d)}
+  .btn-black{background:#000; color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-black{background:#fff; color:#000} }
+  .btn-ghost{background:var(--chip); color:var(--ink)}
+  .btn-red-ghost{background:transparent; color:var(--red); font-weight:700}
+  .btn[disabled]{opacity:.45; cursor:default}
+  .btnrow{display:flex; gap:10px}
+  .btnrow .btn{flex:1}
+  .mt{margin-top:14px}.mt8{margin-top:8px}
+
+  .go-wrap{display:flex; align-items:center; gap:16px; margin:6px 0 2px}
+  .go{width:92px;height:92px;flex:0 0 92px;border-radius:50%;background:var(--blue);color:#fff;
+    font-size:19px;font-weight:900;box-shadow:0 8px 24px rgba(39,110,241,.45)}
+  .go.off{background:#000}
+  @media (prefers-color-scheme: dark){ .go.off{background:#fff;color:#000} }
+
+  .place-line{display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line)}
+  .place-line:last-child{border-bottom:0}
+  .pin-ic{width:14px;height:14px;border-radius:50%;margin-top:4px;flex:0 0 14px}
+  .pin-ic.pick{background:#000; box-shadow:inset 0 0 0 3px #fff, 0 0 0 2px #000}
+  @media (prefers-color-scheme: dark){ .pin-ic.pick{background:#fff; box-shadow:inset 0 0 0 3px #000,0 0 0 2px #fff} }
+  .pin-ic.dest{background:var(--blue); border-radius:3px}
+  .place-name{font-weight:800; font-size:16px; line-height:1.35; word-break:break-word}
+  .place-addr{color:var(--sub); font-size:13px; line-height:1.45; word-break:break-word}
+  .place-meta{font-weight:800; white-space:nowrap; text-align:right}
+  .place-meta small{display:block;color:var(--sub);font-weight:600;font-size:12px}
+
+  .fare-big{font-size:34px; font-weight:900; letter-spacing:-.01em}
+  .tag{display:inline-block; font-size:12px; font-weight:800; border-radius:999px; padding:4px 10px; background:var(--chip)}
+  .tag.surge{background:#fef0c7; color:var(--amber)}
+  .tag.green{background:#d3f8df; color:var(--green)}
+  @media (prefers-color-scheme: dark){ .tag.surge{background:#3a2c07;color:#fec84b} .tag.green{background:#06351d;color:#32d583} }
+
+  .countbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:12px 0 4px}
+  .countbar i{display:block;height:100%;background:var(--blue);border-radius:3px;transition:width .25s linear}
+  .progress{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--green);border-radius:4px;transition:width .3s linear}
+
+  .avatar{width:52px;height:52px;border-radius:50%;background:#000;color:#fff;flex:0 0 52px;
+    display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}
+  @media (prefers-color-scheme: dark){ .avatar{background:#fff;color:#000} }
+  .icon-btn{width:52px;height:52px;border-radius:50%;background:var(--chip);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 52px;position:relative}
+  .icon-btn .badge{position:absolute;top:-2px;right:-2px;background:var(--red);color:#fff;font-size:11px;
+    font-weight:800;border-radius:999px;min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+
+  /* search */
+  .field{margin-top:10px; position:relative}
+  .field label{display:block; font-size:13px; font-weight:800; margin-bottom:6px}
+  .searchbox{display:flex; align-items:center; gap:9px; background:var(--chip); border-radius:13px; padding:0 13px}
+  .searchbox input{flex:1; min-width:0; border:0; background:transparent; color:var(--ink);
+    font-size:16px; padding:14px 0; outline:none; min-height:50px}
+  .suggest{list-style:none; margin:8px 0 0; padding:0; border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  .suggest li button{display:flex; gap:11px; width:100%; text-align:left; background:var(--sheet);
+    color:var(--ink); padding:12px 14px; border-bottom:1px solid var(--line); align-items:flex-start}
+  .suggest li:last-child button{border-bottom:0}
+  .suggest .nm{font-weight:800; font-size:15px; line-height:1.35}
+  .suggest .ad{color:var(--sub); font-size:12.5px; line-height:1.45}
+  .suggest .note{padding:13px 14px; color:var(--sub); font-size:14px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .chip{background:var(--chip); color:var(--ink); border-radius:999px; padding:9px 14px;
+    font-size:13.5px; font-weight:700; min-height:40px}
+  .selected-place{display:flex; gap:10px; align-items:center; background:var(--card);
+    border:1px solid var(--line); border-radius:13px; padding:11px 13px; margin-top:8px}
+  .selected-place button{background:transparent;color:var(--sub);font-size:18px;min-width:40px;min-height:40px}
+
+  .switch-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+  .switch{width:56px;height:34px;flex:0 0 56px;border-radius:999px;background:#c9ccd4;position:relative;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .switch[aria-checked="true"]{background:var(--green)}
+  .switch[aria-checked="true"]::after{left:25px}
+
+  .kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .kv:last-child{border-bottom:0}
+  .kv b{text-align:right}
+  .kv.total{font-size:18px;font-weight:900}
+
+  .pin-input{display:flex;gap:10px;justify-content:center;margin:16px 0 6px}
+  .pin-input input{width:58px;height:68px;text-align:center;font-size:30px;font-weight:900;
+    border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);outline:none}
+  .pin-input input:focus{border-color:var(--blue)}
+  .pin-err{color:var(--red);font-weight:700;text-align:center;min-height:22px;font-size:14px}
+
+  .stars{display:flex;gap:6px;justify-content:center;margin:14px 0}
+  .stars button{background:transparent;font-size:40px;color:#c9ccd4;min-width:52px;min-height:52px;line-height:1}
+  .stars button.on{color:#f79009}
+
+  /* chat / call overlays */
+  .overlay{position:absolute; inset:0; z-index:20; background:var(--sheet); display:flex; flex-direction:column}
+  .overlay[hidden]{display:none}
+  .ov-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .ov-head button{background:var(--chip);border-radius:50%;width:44px;height:44px;font-size:19px;color:var(--ink)}
+  .msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:9px}
+  .msg{max-width:80%;padding:11px 15px;border-radius:19px;font-size:15.5px;line-height:1.5;word-break:break-word}
+  .msg.me{align-self:flex-end;background:#000;color:#fff;border-bottom-right-radius:5px}
+  @media (prefers-color-scheme: dark){ .msg.me{background:#fff;color:#000} }
+  .msg.them{align-self:flex-start;background:var(--chip);border-bottom-left-radius:5px}
+  .msg.sys{align-self:center;background:transparent;color:var(--sub);font-size:12.5px;text-align:center}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px}
+  .composer{display:flex;gap:9px;padding:10px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid var(--line)}
+  .composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:12px 17px;
+    font-size:16px;background:var(--card);color:var(--ink);outline:none;min-height:50px}
+  .composer button{background:var(--blue);color:#fff;border-radius:999px;padding:0 20px;font-weight:800;min-height:50px}
+  .call-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#fff}
+  .call-body .avatar{width:104px;height:104px;font-size:42px;background:#26282e;color:#fff}
+  .call-end{width:72px;height:72px;border-radius:50%;background:var(--red);color:#fff;font-size:30px}
+
+  .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:26px;z-index:30;background:#000;color:#fff;
+    border-radius:999px;padding:12px 20px;font-weight:700;font-size:14.5px;box-shadow:0 6px 22px rgba(0,0,0,.4);
+    max-width:92%;text-align:center}
+  .toast[hidden]{display:none}
+  .hist-item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .hist-item:last-child{border-bottom:0}
+  .small{font-size:12.5px;color:var(--sub);line-height:1.6}
+  .room-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:16px}
+  .room-card h2{margin:0 0 4px}
+  .room-row{display:flex;gap:8px;margin-top:10px}
+  .room-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    font-size:16px;background:var(--sheet);color:var(--ink);outline:none;min-height:50px}
+  .room-row button{border-radius:12px;padding:0 18px;font-weight:800;min-height:50px}
+  .conn-line{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin-top:8px}
+  .conn-dot{width:10px;height:10px;border-radius:50%;background:#f79009;flex:0 0 10px}
+  .conn-dot.ok{background:#12b76a}
+  .pulse{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  @media (prefers-reduced-motion: reduce){ .pulse{animation:none} *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <span class="status-pill"><span class="dot" id="statusDot"></span><span id="statusText">オフライン</span></span>
+    <span class="sp"></span>
+    <div class="topstat"><b id="earnTop">¥0</b><span>今日の売上</span></div>
+    <div class="topstat"><b>★ 4.92</b><span>評価</span></div>
+  </header>
+
+  <div class="mapwrap">
+    <div class="map-loading" id="mapLoading"><span class="pin" aria-hidden="true">📍</span>
+      <span>Googleマップを読み込み中…</span>
+      <span style="font-weight:600;font-size:12.5px">表示されない場合は右上の「Googleマップ ↗」から開いてください</span></div>
+    <iframe id="map" title="Googleマップ" referrerpolicy="no-referrer-when-downgrade"
+      src="https://www.google.com/maps?q=35.6812,139.7671&amp;z=15&amp;hl=ja&amp;output=embed"></iframe>
+    <div class="map-badge" id="mapBadge">待機場所：東京駅</div>
+    <div class="map-actions">
+      <button type="button" id="locateBtn" aria-label="現在地を使う">◎ 現在地</button>
+      <a id="gmapLink" href="https://www.google.com/maps/search/?api=1&amp;query=35.6812,139.7671" target="_blank" rel="noopener">Googleマップ ↗</a>
+    </div>
+    <div class="eta-float" id="etaFloat" hidden></div>
+  </div>
+
+  <main class="sheet" id="sheet" aria-live="polite"></main>
+
+  <!-- chat overlay -->
+  <section class="overlay" id="chatOverlay" hidden aria-label="乗客とのメッセージ">
+    <div class="ov-head">
+      <button type="button" id="chatClose" aria-label="閉じる">←</button>
+      <div class="avatar" id="chatAvatar" style="width:44px;height:44px;flex-basis:44px;font-size:17px">客</div>
+      <div class="grow"><b id="chatName">乗客</b><div class="small" id="chatSub"></div></div>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="quick" id="quickReplies"></div>
+    <form class="composer" id="composer">
+      <input id="chatInput" type="text" placeholder="メッセージを入力" autocomplete="off" aria-label="メッセージ">
+      <button type="submit">送信</button>
+    </form>
+  </section>
+
+  <!-- call overlay -->
+  <section class="overlay" id="callOverlay" hidden aria-label="通話">
+    <div class="call-body">
+      <div class="avatar" id="callAvatar">客</div>
+      <div style="font-size:24px;font-weight:800" id="callName">乗客</div>
+      <div id="callTimer" style="color:#b9bcc4">呼び出し中…</div>
+      <button type="button" class="call-end" id="callEnd" aria-label="通話を終了">✕</button>
+      <div class="small" style="color:#8a8f98">アプリ内通話（シミュレーション）</div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+"use strict";
+/* ============ helpers ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+function haversineKm(a,b){
+  const R=6371, dLa=(b.lat-a.lat)*Math.PI/180, dLo=(b.lng-a.lng)*Math.PI/180;
+  const s=Math.sin(dLa/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.hidden=false;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true, 3200);
+}
+
+/* ============ real places (accurate coords) ============ */
+const PLACES=[
+  {name:"東京駅", addr:"東京都千代田区丸の内1丁目", lat:35.6812, lng:139.7671},
+  {name:"新宿駅", addr:"東京都新宿区新宿3丁目", lat:35.6896, lng:139.7006},
+  {name:"渋谷駅", addr:"東京都渋谷区道玄坂1丁目", lat:35.6580, lng:139.7016},
+  {name:"池袋駅", addr:"東京都豊島区南池袋1丁目", lat:35.7295, lng:139.7109},
+  {name:"上野駅", addr:"東京都台東区上野7丁目", lat:35.7141, lng:139.7774},
+  {name:"品川駅", addr:"東京都港区高輪3丁目", lat:35.6285, lng:139.7388},
+  {name:"六本木ヒルズ", addr:"東京都港区六本木6丁目", lat:35.6605, lng:139.7292},
+  {name:"東京スカイツリー", addr:"東京都墨田区押上1丁目", lat:35.7101, lng:139.8107},
+  {name:"吉祥寺駅", addr:"東京都武蔵野市吉祥寺南町1丁目", lat:35.7027, lng:139.5799},
+  {name:"下北沢駅", addr:"東京都世田谷区北沢2丁目", lat:35.6613, lng:139.6669},
+  {name:"中野駅", addr:"東京都中野区中野5丁目", lat:35.7060, lng:139.6659},
+  {name:"自由が丘駅", addr:"東京都目黒区自由が丘1丁目", lat:35.6074, lng:139.6689},
+  {name:"ダイバーシティ東京", addr:"東京都江東区青海1丁目", lat:35.6298, lng:139.7765},
+  {name:"羽田空港 第1ターミナル", addr:"東京都大田区羽田空港3丁目", lat:35.5494, lng:139.7798},
+  {name:"横浜駅", addr:"神奈川県横浜市西区高島2丁目", lat:35.4658, lng:139.6223},
+  {name:"町田駅", addr:"東京都町田市原町田6丁目", lat:35.5433, lng:139.4459},
+];
+const PASSENGERS=["田中","佐藤","鈴木","高橋","渡辺","山本","中村","小林","加藤","吉田","山田","佐々木"];
+
+/* ============ state ============ */
+const S={
+  online:false, autoReq:true,
+  driver:{name:"東京駅", addr:"東京都千代田区丸の内1丁目", lat:35.6812, lng:139.7671},
+  phase:"offline", /* offline|waiting|incoming|pickup|arrived|trip|done */
+  req:null, earnings:0, trips:0, history:[],
+  countdown:0, progress:0, simTotal:0, waitSec:0,
+  msgs:[], unread:0, rating:5, confirmCancel:false,
+  testPickup:null, testDest:null,
+  room:"", roomConnected:false, human:false, reqId:"", handledReqId:"",
+  reqCreatedAt:0, pendingRoomReq:null, passengerLoc:null, gps:null,
+  driverName:"", msgKeys:new Set(), countdownTotal:20, legFrom:null,
+};
+let tickTimer=null, nextReqTimer=null, audioCtx=null;
+
+/* ============ Firebase sharing (rooms/<code>/...) ============ */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyBJSyPWtp4KTu9Hq3AYkohADgBB-oy5Kn4",
+  authDomain:"uber-sin1.firebaseapp.com",
+  databaseURL:"https://uber-sin1-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"uber-sin1",
+  storageBucket:"uber-sin1.firebasestorage.app",
+  messagingSenderId:"821109454276",
+  appId:"1:821109454276:web:b3dd38365f676f9a352091",
+  measurementId:"G-6Y99HXNDVY"
+};
+const DRIVER_INFO={rating:4.92, vehicle:"トヨタ クラウン", plate:"品川 300 あ 12-34"};
+let fbDb=null, roomRef=null, watchId=null, lastLocPub=0, lastSimPub=0;
+function driverProfile(){
+  return {name:S.driverName||"ドライバー", rating:DRIVER_INFO.rating,
+    vehicle:DRIVER_INFO.vehicle, plate:DRIVER_INFO.plate};
+}
+function fbInit(){
+  if(fbDb) return true;
+  if(typeof firebase==="undefined") return false;
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    fbDb=firebase.database();
+    return true;
+  }catch(e){ return false; }
+}
+function sanitizeRoom(code){
+  return String(code||"").trim().replace(/[.#$\[\]\/\s]+/g,"-").replace(/^-+|-+$/g,"");
+}
+function publishDriver(extra){
+  if(!roomRef) return;
+  const data=Object.assign(driverProfile(),{online:!!S.online,updatedAt:Date.now()},extra||{});
+  roomRef.child("driver").update(data).catch(()=>{});
+}
+function publishStatus(status,extra){
+  if(!roomRef||!S.human) return;
+  const data=Object.assign({status:status,updatedBy:"driver",updatedAt:Date.now(),
+    driver:driverProfile()},extra||{});
+  roomRef.child("request").update(data)
+    .catch(()=>toast("共有サーバーへの送信に失敗しました。通信を確認してください"));
+  publishDriver();
+}
+function publishDriverLocation(lat,lng,simulated){
+  if(!roomRef) return;
+  const now=Date.now();
+  roomRef.child("driverLocation").set({lat:lat,lng:lng,simulated:!!simulated,updatedAt:now}).catch(()=>{});
+  roomRef.child("driver").update({lat:lat,lng:lng,online:!!S.online,updatedAt:now}).catch(()=>{});
+}
+function startLocationShare(){
+  if(!roomRef||watchId!=null||!navigator.geolocation) return;
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    S.gps={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    const now=Date.now();
+    if(now-lastLocPub>4000){ lastLocPub=now; publishDriverLocation(S.gps.lat,S.gps.lng,false); }
+  },()=>{ /* permission denied: simulated position is shared instead */ },
+  {enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+}
+function stopLocationShare(){
+  if(watchId!=null&&navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+  watchId=null;
+}
+function normPlace(p){
+  if(!p||typeof p!=="object") return null;
+  const lat=Number(p.lat!=null?p.lat:p.latitude);
+  const lng=Number(p.lng!=null?p.lng:(p.lon!=null?p.lon:p.longitude));
+  if(!isFinite(lat)||!isFinite(lng)) return null;
+  return {name:p.name||p.title||"指定場所", addr:p.addr||p.address||"", lat:lat, lng:lng};
+}
+const VEHICLE_LABELS={taxi:"Uber Taxi",premium:"Uber Premium",xl:"Uber XL",
+  "Uber Taxi":"Uber Taxi","Uber Premium":"Uber Premium","Uber XL":"Uber XL"};
+async function handleHumanRequest(req,id){
+  const pickup=normPlace(req.pickup||req.from||req.origin);
+  const dest=normPlace(req.dest||req.destination||req.to||req.dropoff);
+  if(!pickup||!dest) return;
+  clearTimeout(nextReqTimer);
+  const pName=req.passengerName||req.name||
+    (typeof req.passenger==="string"?req.passenger:(req.passenger&&req.passenger.name))||"乗客";
+  const base=await makeRequest(pickup,dest,pName);
+  if(S.phase!=="waiting"||!S.online) return;
+  base.human=true;
+  base.pin=req.pin!=null?String(req.pin):"";
+  const fare=Number(req.fare!=null?req.fare:req.price);
+  if(isFinite(fare)&&fare>0){ base.fare=Math.round(fare); base.meter=base.fare;
+    base.earn=Math.floor(base.fare*0.85/10)*10; }
+  base.vehicleLabel=VEHICLE_LABELS[req.vehicleType||req.vehicle||req.carType]||"Uber Taxi";
+  S.human=true; S.reqId=id; S.reqCreatedAt=Number(req.createdAt)||Date.now();
+  publishDriver();
+  incoming(base);
+}
+function syncMessages(messages){
+  if(!S.human||!S.req||!messages||typeof messages!=="object") return;
+  Object.keys(messages).sort().forEach(key=>{
+    const m=messages[key];
+    if(!m||typeof m.text!=="string") return;
+    if(m.ts&&S.reqCreatedAt&&Number(m.ts)<S.reqCreatedAt-10000) return;
+    const from=m.from==="driver"?"me":(m.from==="system"?"sys":"them");
+    pushMsg(from,m.text,key);
+  });
+}
+function resetToWaiting(){
+  S.req=null; S.human=false; S.reqId=""; S.msgs=[]; S.unread=0; S.confirmCancel=false;
+  S.phase=S.online?"waiting":"offline";
+  mapPoint(S.driver,15); setBadge("待機場所："+S.driver.name); setEta(null);
+  render(); scheduleNext(rand(6000,12000));
+}
+function onRoomSnapshot(data){
+  const pl=data.passengerLocation||data.passenger_location||
+    (data.passenger&&data.passenger.lat!=null?data.passenger:null);
+  const loc=normPlace(pl?{lat:pl.lat,lng:pl.lng}:null);
+  if(loc){ S.passengerLoc=loc;
+    const el=$("#passengerLocText");
+    if(el) el.textContent="乗客の現在地を受信中（"+loc.lat.toFixed(4)+", "+loc.lng.toFixed(4)+"）";
+    const btn=$("#passengerLocBtn"); if(btn) btn.hidden=false;
+  }
+  const req=data.request;
+  if(!req||typeof req!=="object") return;
+  syncMessages(data.messages);
+  const status=String(req.status||"requested").toLowerCase();
+  const id=String(req.id||req.requestId||req.createdAt||"")+"|"+(req.pin||"");
+  if(S.human&&S.req&&id===S.reqId){
+    if((status==="cancelled"||status==="canceled")&&req.updatedBy!=="driver"&&
+       ["incoming","pickup","arrived","trip"].indexOf(S.phase)>=0){
+      toast("乗客が運行をキャンセルしました");
+      resetToWaiting();
+    }
+    return;
+  }
+  if(["requested","pending","waiting","new","searching"].indexOf(status)<0) return;
+  if(id===S.handledReqId) return;
+  if(!S.online||S.phase!=="waiting"){ S.pendingRoomReq={req:req,id:id}; return; }
+  S.handledReqId=id;
+  handleHumanRequest(req,id);
+}
+function checkPendingRoomReq(){
+  const p=S.pendingRoomReq;
+  if(!p||!S.online||S.phase!=="waiting"||p.id===S.handledReqId) return;
+  S.pendingRoomReq=null; S.handledReqId=p.id;
+  handleHumanRequest(p.req,p.id);
+}
+function updateRoomStatusUI(){
+  const el=$("#roomConnText"), dot=$("#roomConnDot");
+  if(el) el.textContent=S.roomConnected?"接続中":"接続しています…";
+  if(dot) dot.className="conn-dot"+(S.roomConnected?" ok":"");
+}
+function connectRoom(rawCode){
+  const code=sanitizeRoom(rawCode);
+  if(!code){ toast("部屋コード（合言葉）を入力してください"); return; }
+  if(!fbInit()){ toast("Firebaseの読み込みに失敗しました。通信環境を確認してください"); return; }
+  if(roomRef) roomRef.off();
+  S.room=code; S.roomConnected=false; S.handledReqId=""; S.pendingRoomReq=null;
+  S.autoReq=false; clearTimeout(nextReqTimer);
+  roomRef=fbDb.ref("rooms/"+code);
+  try{ roomRef.child("driver").onDisconnect()
+    .update({online:false,updatedAt:firebase.database.ServerValue.TIMESTAMP}); }catch(e){}
+  fbDb.ref(".info/connected").on("value",snap=>{
+    S.roomConnected=!!snap.val(); updateRoomStatusUI();
+  });
+  roomRef.on("value",snap=>onRoomSnapshot(snap.val()||{}),
+    ()=>toast("部屋に接続できませんでした。データベースのルールを確認してください"));
+  publishDriver();
+  if(S.online) startLocationShare();
+  toast("部屋「"+code+"」に接続しました。乗客用でも同じコードを入れてください");
+  render();
+}
+function disconnectRoom(){
+  if(roomRef){ publishDriver({online:false}); roomRef.off(); }
+  roomRef=null; S.room=""; S.roomConnected=false; S.pendingRoomReq=null;
+  stopLocationShare();
+  toast("部屋から切断しました（AI乗客モードに戻ります）");
+  render();
+}
+
+function beep(freq, dur, delay){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.frequency.value=freq; o.type="sine";
+    g.gain.setValueAtTime(.18, audioCtx.currentTime+delay);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+delay+dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(audioCtx.currentTime+delay); o.stop(audioCtx.currentTime+delay+dur+.05);
+  }catch(e){}
+}
+
+/* ============ Google Maps ============ */
+$("#map").addEventListener("load",()=>{ const l=$("#mapLoading"); if(l) l.style.display="none"; });
+function mapPoint(p, z){
+  $("#map").src="https://www.google.com/maps?q="+p.lat+","+p.lng+"&z="+(z||16)+"&hl=ja&output=embed";
+  $("#gmapLink").href="https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng;
+  $("#gmapLink").textContent="Googleマップ ↗";
+}
+function mapRoute(from, to){
+  $("#map").src="https://www.google.com/maps?saddr="+from.lat+","+from.lng+"&daddr="+to.lat+","+to.lng+"&hl=ja&output=embed";
+  $("#gmapLink").href="https://www.google.com/maps/dir/?api=1&origin="+from.lat+","+from.lng+
+    "&destination="+to.lat+","+to.lng+"&travelmode=driving";
+  $("#gmapLink").textContent="ナビ開始 ↗";
+}
+function setBadge(t){ $("#mapBadge").textContent=t; }
+function setEta(html){
+  const e=$("#etaFloat");
+  if(!html){ e.hidden=true; return; }
+  e.hidden=false; e.innerHTML=html;
+}
+
+/* ============ place search via internet (Photon -> Nominatim) ============ */
+async function searchPlaces(q){
+  const bias="&lat="+S.driver.lat+"&lon="+S.driver.lng;
+  try{
+    const r=await fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=8"+bias);
+    if(r.ok){
+      const j=await r.json();
+      const out=[], seen=new Set();
+      (j.features||[]).forEach(f=>{
+        const p=f.properties||{}, c=(f.geometry||{}).coordinates||[];
+        if(c.length<2) return;
+        const name=p.name||p.street||q;
+        const addr=[p.postcode,p.state,p.city,p.district,p.locality,p.street].filter(Boolean).join(" ");
+        const key=name+"|"+c[1].toFixed(3)+"|"+c[0].toFixed(3);
+        if(seen.has(key)) return; seen.add(key);
+        out.push({name:name, addr:addr||(p.country||""), lat:c[1], lng:c[0]});
+      });
+      if(out.length) return out;
+    }
+  }catch(e){}
+  const r2=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=ja&countrycodes=jp&addressdetails=1&q="+encodeURIComponent(q));
+  if(!r2.ok) throw new Error("search failed");
+  const j2=await r2.json();
+  return j2.map(x=>({name:x.name||x.display_name.split(",")[0],
+    addr:x.display_name, lat:parseFloat(x.lat), lng:parseFloat(x.lon)}));
+}
+async function reverseName(lat,lng){
+  try{
+    const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ja&lat="+lat+"&lon="+lng);
+    if(r.ok){ const j=await r.json();
+      if(j.display_name) return {name:(j.name||j.display_name.split(",")[0]), addr:j.display_name};
+    }
+  }catch(e){}
+  return {name:"現在地", addr:lat.toFixed(5)+", "+lng.toFixed(5)};
+}
+
+/* attach autocomplete to an input + <ul> */
+function attachSearch(input, list, onSelect){
+  let timer=null, seq=0;
+  input.addEventListener("input", ()=>{
+    const q=input.value.trim();
+    clearTimeout(timer);
+    if(q.length<2){ list.innerHTML=""; return; }
+    list.innerHTML='<li class="note">候補を検索中…</li>';
+    timer=setTimeout(async ()=>{
+      const my=++seq;
+      try{
+        const results=await searchPlaces(q);
+        if(my!==seq) return;
+        if(!results.length){ list.innerHTML='<li class="note">候補が見つかりませんでした。別の言葉で検索してください。</li>'; return; }
+        list.innerHTML=results.map((p,i)=>
+          '<li><button type="button" data-i="'+i+'"><span aria-hidden="true">📍</span><span>'+
+          '<span class="nm">'+esc(p.name)+'</span><br><span class="ad">'+esc(p.addr)+'</span></span></button></li>').join("");
+        list.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+          onSelect(results[Number(b.dataset.i)]);
+        }));
+      }catch(e){
+        if(my!==seq) return;
+        list.innerHTML='<li class="note">検索に失敗しました。通信環境を確認して、もう一度入力してください。</li>';
+      }
+    }, 320);
+  });
+}
+
+/* ============ road route (OSRM) + fare ============ */
+async function roadRoute(a,b){
+  try{
+    const url="https://router.project-osrm.org/route/v1/driving/"+a.lng+","+a.lat+";"+b.lng+","+b.lat+"?overview=false";
+    const r=await fetch(url);
+    if(r.ok){
+      const j=await r.json();
+      if(j.routes && j.routes[0]) return {km:j.routes[0].distance/1000, min:j.routes[0].duration/60, real:true};
+    }
+  }catch(e){}
+  const km=haversineKm(a,b)*1.32;
+  return {km:km, min:km/28*60+2, real:false};
+}
+function fareFor(km, min, surge){
+  /* Tokyo taxi meter approx: 500yen / first 1.096km, +100yen per 255m, time-distance in congestion */
+  let meter=500 + Math.max(0, km-1.096)/0.255*100 + Math.max(0,min-km*1.6)*45;
+  meter=Math.ceil(meter/10)*10;
+  const fare=Math.ceil(meter*surge/10)*10;
+  return {meter:meter, fare:fare, earn:Math.floor(fare*0.85/10)*10};
+}
+
+/* ============ request lifecycle ============ */
+async function makeRequest(pickup, dest, passengerName){
+  const surge = Math.random()<0.35 ? Math.round(rand(1.1,1.5)*10)/10 : 1.0;
+  const [legA, legB] = await Promise.all([roadRoute(S.driver,pickup), roadRoute(pickup,dest)]);
+  const f=fareFor(legB.km, legB.min, surge);
+  return {
+    pickup:pickup, dest:dest, surge:surge,
+    passenger:passengerName||pick(PASSENGERS),
+    pRating:(Math.round(rand(4.65,5.0)*100)/100).toFixed(2),
+    pin:String(Math.floor(rand(1000,10000))),
+    pickupKm:legA.km, pickupMin:Math.max(1,legA.min),
+    tripKm:legB.km, tripMin:Math.max(2,legB.min),
+    fare:f.fare, earn:f.earn, meter:f.meter, vehicleLabel:"Uber Taxi",
+  };
+}
+function aiRequest(){
+  const near=PLACES.filter(p=>haversineKm(S.driver,p)<7 && haversineKm(S.driver,p)>0.25);
+  const pickup=near.length?pick(near):pick(PLACES);
+  let dest=pick(PLACES);
+  let guard=0;
+  while((dest===pickup || haversineKm(pickup,dest)<1.2) && guard++<20) dest=pick(PLACES);
+  return makeRequest({...pickup},{...dest});
+}
+function scheduleNext(delayMs){
+  clearTimeout(nextReqTimer);
+  if(!S.online || !S.autoReq) return;
+  nextReqTimer=setTimeout(async ()=>{
+    if(!S.online || S.phase!=="waiting") return;
+    const req=await aiRequest();
+    if(!S.online || S.phase!=="waiting") return;
+    incoming(req);
+  }, delayMs==null?rand(5000,11000):delayMs);
+}
+function incoming(req){
+  S.req=req; S.phase="incoming"; S.countdown=req.human?45:20; S.countdownTotal=S.countdown; S.confirmCancel=false;
+  beep(880,.22,0); beep(880,.22,.32); beep(1174,.3,.64);
+  if(navigator.vibrate) navigator.vibrate([220,120,220]);
+  mapRoute(S.driver, req.pickup);
+  setBadge("新しい依頼："+req.pickup.name+" へ迎車");
+  setEta("迎車 約"+Math.round(req.pickupMin)+"分<small>"+req.pickupKm.toFixed(1)+" km先</small>");
+  render();
+}
+function decline(reason){
+  if(S.human) publishStatus("declined");
+  S.human=false; S.reqId="";
+  S.req=null; S.phase="waiting";
+  mapPoint(S.driver,15); setBadge("待機場所："+S.driver.name); setEta(null);
+  toast(reason||"依頼を見送りました");
+  render(); scheduleNext(rand(6000,12000));
+}
+function accept(){
+  S.phase="pickup"; S.progress=0;
+  S.simTotal=clamp(S.req.pickupMin*1.6, 9, 22);
+  S.msgs=[{from:"sys",text:"乗客とつながりました。安全運転で迎車してください。"}];
+  S.unread=0; S.msgKeys=new Set(); S.legFrom={...S.driver};
+  if(S.human){ publishStatus("accepted"); startLocationShare();
+    publishDriverLocation(S.driver.lat,S.driver.lng,!S.gps); }
+  else setTimeout(()=>pushMsg("them","よろしくお願いします！乗車場所で待っています。"), 2500);
+  mapRoute(S.driver, S.req.pickup);
+  setBadge("迎車中："+S.req.pickup.name);
+  render();
+}
+function arrived(){
+  S.phase="arrived"; S.waitSec=0; S.progress=1;
+  mapPoint(S.req.pickup,17);
+  setBadge("到着："+S.req.pickup.name);
+  setEta("到着しました<small>乗客の乗車を待っています</small>");
+  if(S.human){ publishStatus("arrived");
+    pushMsg("sys","乗客に到着を通知しました。乗車PINを聞いてください。"); }
+  else pushMsg("them","ありがとうございます！今向かいます。乗車PINは「"+S.req.pin+"」です。");
+  beep(1046,.2,0);
+  render();
+}
+function startTrip(){
+  S.phase="trip"; S.progress=0;
+  S.simTotal=clamp(S.req.tripMin*1.5, 16, 45);
+  S.legFrom={...S.req.pickup};
+  if(S.human) publishStatus("on_trip");
+  mapRoute(S.req.pickup, S.req.dest);
+  setBadge("運行中："+S.req.dest.name+" へ");
+  pushMsg("sys","乗車が開始されました。目的地："+S.req.dest.name);
+  render();
+}
+function completeTrip(){
+  S.phase="done"; S.progress=1; S.rating=5;
+  if(S.human) publishStatus("completed",{fare:S.req.fare,earn:S.req.earn});
+  setEta(null); mapPoint(S.req.dest,16);
+  setBadge("到着："+S.req.dest.name);
+  beep(784,.2,0); beep(1046,.3,.25);
+  render();
+}
+function finishRating(){
+  const r=S.req;
+  S.earnings+=r.earn; S.trips+=1;
+  S.history.unshift({from:r.pickup.name,to:r.dest.name,earn:r.earn,fare:r.fare,km:r.tripKm,rating:S.rating});
+  S.driver={...r.dest};
+  S.human=false; S.reqId="";
+  S.req=null; S.phase="waiting"; S.msgs=[]; S.unread=0;
+  mapPoint(S.driver,15); setBadge("待機場所："+S.driver.name);
+  toast("お疲れさまでした。売上 "+yen(r.earn)+" を追加しました");
+  render(); scheduleNext(rand(7000,14000));
+}
+function cancelTrip(){
+  if(S.human) publishStatus("cancelled",{cancelledBy:"driver"});
+  S.human=false; S.reqId="";
+  S.req=null; S.phase="waiting"; S.msgs=[]; S.unread=0; S.confirmCancel=false;
+  mapPoint(S.driver,15); setBadge("待機場所："+S.driver.name); setEta(null);
+  toast("運行をキャンセルしました");
+  render(); scheduleNext(rand(6000,12000));
+}
+
+/* tick */
+setInterval(()=>{
+  if(S.phase==="incoming"){
+    S.countdown-=0.25;
+    const bar=$("#countFill"), num=$("#countNum");
+    if(bar) bar.style.width=clamp(S.countdown/(S.countdownTotal||20)*100,0,100)+"%";
+    if(num) num.textContent=Math.ceil(S.countdown);
+    if(S.countdown<=0) decline("応答時間が過ぎたため、依頼が終了しました");
+  }
+  if(S.phase==="pickup"||S.phase==="trip"){
+    S.progress+=0.25/S.simTotal;
+    const totalMin=S.phase==="pickup"?S.req.pickupMin:S.req.tripMin;
+    const remainMin=Math.max(0,totalMin*(1-S.progress));
+    const totalKm=S.phase==="pickup"?S.req.pickupKm:S.req.tripKm;
+    const remainKm=Math.max(0,totalKm*(1-S.progress));
+    const bar=$("#progFill"); if(bar) bar.style.width=clamp(S.progress*100,0,100)+"%";
+    const t=$("#progText");
+    if(t) t.textContent="残り約"+Math.max(1,Math.round(remainMin))+"分 ・ "+remainKm.toFixed(1)+" km";
+    setEta((S.phase==="pickup"?"迎車":"到着まで")+" 約"+Math.max(1,Math.round(remainMin))+"分<small>残り "+remainKm.toFixed(1)+" km</small>");
+    if(S.human&&roomRef&&!S.gps&&S.legFrom&&Date.now()-lastSimPub>2000){
+      lastSimPub=Date.now();
+      const target=S.phase==="pickup"?S.req.pickup:S.req.dest;
+      const t=clamp(S.progress,0,1);
+      publishDriverLocation(S.legFrom.lat+(target.lat-S.legFrom.lat)*t,
+        S.legFrom.lng+(target.lng-S.legFrom.lng)*t,true);
+    }
+    if(S.progress>=1){
+      if(S.phase==="pickup") arrived(); else completeTrip();
+    }
+  }
+  if(S.phase==="arrived"){
+    S.waitSec+=0.25;
+    const w=$("#waitText");
+    if(w){ const m=Math.floor(S.waitSec/60), s=Math.floor(S.waitSec%60);
+      w.textContent="待機時間 "+m+":"+String(s).padStart(2,"0"); }
+  }
+},250);
+
+/* ============ chat / call ============ */
+function pushMsg(from,text,key){
+  if(key){ if(S.msgKeys.has(key)) return; S.msgKeys.add(key); }
+  S.msgs.push({from:from,text:text});
+  if(from==="them" && $("#chatOverlay").hidden){ S.unread+=1; renderBadges(); }
+  renderMsgs();
+}
+function renderMsgs(){
+  const box=$("#msgs"); if(!box) return;
+  box.innerHTML=S.msgs.map(m=>'<div class="msg '+m.from+'">'+esc(m.text)+'</div>').join("");
+  box.scrollTop=box.scrollHeight;
+}
+function renderBadges(){
+  document.querySelectorAll(".chat-badge").forEach(b=>{
+    b.textContent=S.unread; b.style.display=S.unread?"flex":"none";
+  });
+}
+function openChat(){
+  if(!S.req) return;
+  $("#chatName").textContent=S.req.passenger+"さん";
+  $("#chatSub").textContent="★ "+S.req.pRating+" ・ "+S.req.pickup.name+" → "+S.req.dest.name;
+  $("#chatAvatar").textContent=S.req.passenger[0];
+  $("#chatOverlay").hidden=false; S.unread=0; renderBadges(); renderMsgs();
+  const quick = S.phase==="pickup" ? ["向かっています","もうすぐ到着します","乗車場所を教えてください"]
+    : S.phase==="arrived" ? ["到着しました","ハザードを点けて待っています","PINを教えてください"]
+    : ["安全運転で向かいます","到着までもう少しです"];
+  $("#quickReplies").innerHTML=quick.map(q=>'<button type="button" class="chip" data-q="'+esc(q)+'">'+esc(q)+'</button>').join("");
+  $("#quickReplies").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>sendChat(b.dataset.q)));
+}
+function sendChat(text){
+  if(!text.trim()) return;
+  if(S.human&&roomRef){
+    roomRef.child("messages").push({from:"driver",text:text.trim(),ts:Date.now(),rideId:S.reqId})
+      .catch(()=>{ toast("メッセージの送信に失敗しました"); pushMsg("me",text.trim()); });
+    return;
+  }
+  pushMsg("me",text.trim());
+  const replies={
+    "向かっています":"ありがとうございます、待っています！",
+    "もうすぐ到着します":"了解です、外に出て待っています。",
+    "乗車場所を教えてください":"駅のロータリー側で待っています。",
+    "到着しました":"今向かいます！",
+    "ハザードを点けて待っています":"見つけました、すぐ行きます。",
+    "PINを教えてください":"PINは「"+(S.req?S.req.pin:"")+"」です。",
+  };
+  setTimeout(()=>{ if(S.req) pushMsg("them", replies[text.trim()]||"了解しました。よろしくお願いします。"); }, 1400);
+}
+$("#chatClose").addEventListener("click",()=>{ $("#chatOverlay").hidden=true; });
+$("#composer").addEventListener("submit",e=>{
+  e.preventDefault();
+  sendChat($("#chatInput").value); $("#chatInput").value="";
+});
+let callTimerInt=null;
+function openCall(){
+  if(!S.req) return;
+  $("#callName").textContent=S.req.passenger+"さん";
+  $("#callAvatar").textContent=S.req.passenger[0];
+  $("#callOverlay").hidden=false;
+  let sec=-2;
+  $("#callTimer").textContent="呼び出し中…";
+  clearInterval(callTimerInt);
+  callTimerInt=setInterval(()=>{
+    sec+=1;
+    if(sec<0) return;
+    $("#callTimer").textContent="通話中 "+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
+  },1000);
+}
+$("#callEnd").addEventListener("click",()=>{
+  clearInterval(callTimerInt); $("#callOverlay").hidden=true; toast("通話を終了しました");
+});
+
+/* ============ location ============ */
+$("#locateBtn").addEventListener("click",()=>{
+  if(S.phase!=="offline"&&S.phase!=="waiting"){ toast("運行中は待機場所を変更できません"); return; }
+  if(!navigator.geolocation){ toast("この端末では位置情報が使えません"); return; }
+  toast("現在地を取得しています…");
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude:lat, longitude:lng, accuracy}=pos.coords;
+    const nm=await reverseName(lat,lng);
+    S.driver={name:nm.name, addr:nm.addr, lat:lat, lng:lng};
+    mapPoint(S.driver,16); setBadge("待機場所："+S.driver.name);
+    toast("現在地を待機場所にしました（精度 約"+Math.round(accuracy)+"m）");
+    render();
+  }, err=>{
+    toast(err.code===1?"位置情報が許可されていません。ブラウザの設定で許可してください":"現在地を取得できませんでした");
+  }, {enableHighAccuracy:true, timeout:12000, maximumAge:30000});
+});
+
+/* ============ rendering ============ */
+function passengerRow(extra){
+  const r=S.req;
+  return '<div class="row mt"><div class="avatar">'+esc(r.passenger[0])+'</div>'+
+    '<div class="grow"><div style="font-weight:900;font-size:18px">'+esc(r.passenger)+'さん</div>'+
+    '<div class="sub">★ '+r.pRating+' ・ '+esc(r.vehicleLabel||"Uber Taxi")+(r.human?' ・ 人間の乗客':'')+'</div>'+(extra||"")+'</div>'+
+    '<button type="button" class="icon-btn" id="msgBtn" aria-label="メッセージ">💬<span class="badge chat-badge" style="display:'+(S.unread?"flex":"none")+'">'+S.unread+'</span></button>'+
+    '<button type="button" class="icon-btn" id="callBtn" aria-label="電話">📞</button></div>';
+}
+function routeLines(){
+  const r=S.req;
+  return '<div class="mt">'+
+    '<div class="place-line"><span class="pin-ic pick"></span><div class="grow">'+
+      '<div class="place-name">'+esc(r.pickup.name)+'</div><div class="place-addr">'+esc(r.pickup.addr)+'</div></div>'+
+      '<div class="place-meta">'+Math.round(r.pickupMin)+'分<small>'+r.pickupKm.toFixed(1)+' km先</small></div></div>'+
+    '<div class="place-line"><span class="pin-ic dest"></span><div class="grow">'+
+      '<div class="place-name">'+esc(r.dest.name)+'</div><div class="place-addr">'+esc(r.dest.addr)+'</div></div>'+
+      '<div class="place-meta">'+Math.round(r.tripMin)+'分<small>'+r.tripKm.toFixed(1)+' km</small></div></div></div>';
+}
+function bindPassengerBtns(){
+  const m=$("#msgBtn"), c=$("#callBtn");
+  if(m) m.addEventListener("click",openChat);
+  if(c) c.addEventListener("click",openCall);
+}
+function cancelBlock(){
+  if(S.confirmCancel){
+    return '<div class="mt"><p class="sub" style="text-align:center">この運行をキャンセルしますか？</p>'+
+      '<div class="btnrow mt8"><button type="button" class="btn btn-ghost" id="cancelNo">戻る</button>'+
+      '<button type="button" class="btn btn-ghost" id="cancelYes" style="color:var(--red)">キャンセルする</button></div></div>';
+  }
+  return '<button type="button" class="btn btn-red-ghost mt8" id="cancelBtn">運行をキャンセル</button>';
+}
+function bindCancel(){
+  const b=$("#cancelBtn"), y=$("#cancelYes"), n=$("#cancelNo");
+  if(b) b.addEventListener("click",()=>{S.confirmCancel=true;render();});
+  if(y) y.addEventListener("click",cancelTrip);
+  if(n) n.addEventListener("click",()=>{S.confirmCancel=false;render();});
+}
+function searchFieldHTML(id,label,placeholder){
+  return '<div class="field"><label for="'+id+'Input">'+label+'</label>'+
+    '<div class="searchbox"><span aria-hidden="true">🔍</span>'+
+    '<input id="'+id+'Input" type="text" placeholder="'+placeholder+'" autocomplete="off"></div>'+
+    '<ul class="suggest" id="'+id+'List"></ul><div id="'+id+'Sel"></div></div>';
+}
+function selectedHTML(p){
+  return '<div class="selected-place"><span aria-hidden="true">📍</span><div class="grow">'+
+    '<div class="place-name" style="font-size:15px">'+esc(p.name)+'</div>'+
+    '<div class="place-addr">'+esc(p.addr)+'</div></div>'+
+    '<button type="button" aria-label="選択を解除">✕</button></div>';
+}
+
+function roomCardHTML(){
+  if(S.room){
+    return '<section class="room-card"><h2>人同士でつながる部屋</h2>'+
+      '<div class="conn-line"><span class="conn-dot'+(S.roomConnected?" ok":"")+'" id="roomConnDot"></span>'+
+      '<span>部屋コード：'+esc(S.room)+'（<span id="roomConnText">'+(S.roomConnected?"接続中":"接続しています…")+'</span>）</span></div>'+
+      '<p class="sub mt8">乗客用アプリで同じ部屋コードを入れて配車を頼むと、ここに依頼が届きます。'+
+      (S.online?"":"「出発」でオンラインにすると依頼を受けられます。")+'</p>'+
+      '<p class="sub mt8" id="passengerLocText">'+(S.passengerLoc
+        ? "乗客の現在地を受信中（"+S.passengerLoc.lat.toFixed(4)+", "+S.passengerLoc.lng.toFixed(4)+"）"
+        : "乗客の現在地はまだ受信していません")+'</p>'+
+      '<div class="btnrow mt8"><button type="button" class="btn btn-ghost" id="passengerLocBtn" '+(S.passengerLoc?"":"hidden")+'>乗客の現在地を地図で見る</button>'+
+      '<button type="button" class="btn btn-ghost" id="roomDisconnectBtn">切断する</button></div></section>';
+  }
+  return '<section class="room-card"><h2>人同士でつながる部屋（Firebase）</h2>'+
+    '<p class="sub">乗客用アプリと同じ部屋コード（合言葉）を入れると、実際の乗客からの依頼を受けられます。'+
+    'コードを入れなければ、従来通りAI乗客相手で完結します。</p>'+
+    '<div class="room-row"><input id="driverNameInput" type="text" placeholder="ドライバー名（例：佐藤）" '+
+    'value="'+esc(S.driverName)+'" autocomplete="off" aria-label="ドライバー名"></div>'+
+    '<div class="room-row"><input id="roomCodeInput" type="text" placeholder="乗客から聞いた合言葉" '+
+    'autocomplete="off" autocapitalize="none" aria-label="部屋コード">'+
+    '<button type="button" class="btn-blue" id="roomConnectBtn">接続</button></div></section>';
+}
+function bindRoomCard(){
+  const cb=$("#roomConnectBtn");
+  if(cb) cb.addEventListener("click",()=>{
+    S.driverName=$("#driverNameInput").value.trim();
+    connectRoom($("#roomCodeInput").value);
+  });
+  const db=$("#roomDisconnectBtn");
+  if(db) db.addEventListener("click",disconnectRoom);
+  const pb=$("#passengerLocBtn");
+  if(pb) pb.addEventListener("click",()=>{
+    if(!S.passengerLoc) return;
+    mapPoint(S.passengerLoc,16); setBadge("乗客の現在地");
+  });
+}
+function render(){
+  $("#statusDot").className="dot"+(S.online?" on":"");
+  $("#statusText").textContent=S.online?"オンライン":"オフライン";
+  $("#earnTop").textContent=yen(S.earnings);
+  const sh=$("#sheet");
+  const r=S.req;
+
+  if(S.phase==="offline"||S.phase==="waiting"){
+    const waiting=S.phase==="waiting";
+    sh.innerHTML=
+      '<div class="grab"></div>'+
+      '<div class="go-wrap"><button type="button" class="go'+(waiting?" off":"")+'" id="goBtn">'+(waiting?"終了":"出発")+'</button>'+
+      '<div class="grow"><h1>'+(waiting?"依頼を待っています":"オフラインです")+'</h1>'+
+      '<p class="sub">'+(waiting
+        ? '<span class="pulse">●</span> '+esc(S.driver.name)+' 付近で待機中。依頼が来ると音と振動でお知らせします。'
+        : "「出発」を押すとオンラインになり、乗客からの依頼を受けられます。")+'</p>'+
+      '<p class="sub mt8">待機場所：<b>'+esc(S.driver.name)+'</b><br>'+esc(S.driver.addr)+'</p></div></div>'+
+
+      roomCardHTML()+
+      '<div class="switch-row"><div class="grow"><b>AI乗客からの依頼</b>'+
+      '<div class="sub">オンライン中に自動で依頼が届きます</div></div>'+
+      '<button type="button" class="switch" id="autoSwitch" role="switch" aria-checked="'+S.autoReq+'" aria-label="AI乗客からの依頼"></button></div>'+
+
+      '<h2>待機場所を変更</h2>'+
+      '<p class="sub">駅名・施設名・住所を入力すると、ネット検索で候補が出ます。</p>'+
+      searchFieldHTML("wait","待機場所を検索","例：吉祥寺駅、羽田空港、六本木ヒルズ")+
+      '<div class="chips">'+PLACES.slice(0,6).map((p,i)=>'<button type="button" class="chip" data-wait-chip="'+i+'">'+esc(p.name)+'</button>').join("")+'</div>'+
+
+      '<h2>乗車・降車場所を指定して依頼を受ける</h2>'+
+      '<p class="sub">好きな乗車場所と目的地を検索して選ぶと、その内容で乗客から依頼が届きます。</p>'+
+      searchFieldHTML("tp","乗車場所","乗車場所を検索（例：新宿駅）")+
+      searchFieldHTML("td","降車場所（目的地）","目的地を検索（例：羽田空港）")+
+      '<button type="button" class="btn btn-blue mt" id="testReqBtn" '+(S.testPickup&&S.testDest?"":"disabled")+'>この内容で依頼を受ける</button>'+
+
+      (S.history.length?
+        '<h2>今日の運行（'+S.trips+'件）</h2>'+S.history.map(h=>
+          '<div class="hist-item"><div class="grow"><b>'+esc(h.from)+' → '+esc(h.to)+'</b>'+
+          '<div class="small">'+h.km.toFixed(1)+' km ・ 運賃 '+yen(h.fare)+' ・ 乗客評価 '+'★'.repeat(h.rating)+'</div></div>'+
+          '<b>'+yen(h.earn)+'</b></div>').join("")
+        :"")+
+      '<p class="small mt">地図・ナビ：Googleマップ ／ 場所候補：OpenStreetMap（Photon）／ 距離・所要時間：実道路ルート（OSRM）で計算しています。運賃は東京のタクシーメーター目安です。</p>';
+
+    bindRoomCard();
+    $("#goBtn").addEventListener("click",()=>{
+      if(!S.online){
+        S.online=true; S.phase="waiting";
+        beep(660,.15,0); beep(990,.2,.18);
+        toast("オンラインになりました");
+        publishDriver({online:true}); startLocationShare();
+        render(); scheduleNext(rand(3500,6500)); checkPendingRoomReq();
+      }else{
+        S.online=false; S.phase="offline"; clearTimeout(nextReqTimer);
+        publishDriver({online:false}); stopLocationShare();
+        toast("オフラインになりました");
+        render();
+      }
+    });
+    $("#autoSwitch").addEventListener("click",e=>{
+      S.autoReq=!S.autoReq;
+      e.currentTarget.setAttribute("aria-checked",S.autoReq);
+      if(S.autoReq&&S.phase==="waiting") scheduleNext(rand(3000,6000));
+      if(!S.autoReq) clearTimeout(nextReqTimer);
+    });
+    attachSearch($("#waitInput"),$("#waitList"),p=>{
+      S.driver={...p}; $("#waitList").innerHTML=""; $("#waitInput").value="";
+      mapPoint(S.driver,16); setBadge("待機場所："+p.name);
+      toast("待機場所を「"+p.name+"」にしました");
+      render();
+    });
+    sh.querySelectorAll("[data-wait-chip]").forEach(b=>b.addEventListener("click",()=>{
+      const p=PLACES[Number(b.dataset.waitChip)];
+      S.driver={...p}; mapPoint(S.driver,16); setBadge("待機場所："+p.name); render();
+    }));
+    const bindTest=(prefix,key)=>{
+      const selBox=$("#"+prefix+"Sel");
+      const draw=()=>{
+        selBox.innerHTML=S[key]?selectedHTML(S[key]):"";
+        const x=selBox.querySelector("button");
+        if(x) x.addEventListener("click",()=>{S[key]=null;render();});
+        const btn=$("#testReqBtn");
+        if(btn) btn.disabled=!(S.testPickup&&S.testDest);
+      };
+      attachSearch($("#"+prefix+"Input"),$("#"+prefix+"List"),p=>{
+        S[key]={...p};
+        $("#"+prefix+"List").innerHTML=""; $("#"+prefix+"Input").value=p.name;
+        mapPoint(p,15); setBadge((key==="testPickup"?"乗車場所：":"目的地：")+p.name);
+        draw();
+      });
+      draw();
+    };
+    bindTest("tp","testPickup"); bindTest("td","testDest");
+    $("#testReqBtn").addEventListener("click",async ()=>{
+      if(haversineKm(S.testPickup,S.testDest)<0.2){ toast("乗車場所と目的地が近すぎます"); return; }
+      const btn=$("#testReqBtn"); btn.disabled=true; btn.textContent="ルートを計算中…";
+      S.online=true; S.phase="waiting"; clearTimeout(nextReqTimer);
+      const req=await makeRequest({...S.testPickup},{...S.testDest});
+      incoming(req);
+    });
+    return;
+  }
+
+  if(S.phase==="incoming"){
+    sh.innerHTML='<div class="grab"></div>'+
+      '<div class="row"><span class="tag green">'+esc(r.vehicleLabel||"Uber Taxi")+'</span>'+(r.human?'<span class="tag surge">人間の乗客</span>':"")+
+      (r.surge>1?'<span class="tag surge">需要 ×'+r.surge.toFixed(1)+'</span>':"")+
+      '<span class="grow"></span><b>残り <span id="countNum">'+Math.ceil(S.countdown)+'</span>秒</b></div>'+
+      '<div class="countbar"><i id="countFill" style="width:'+(S.countdown/(S.countdownTotal||20)*100)+'%"></i></div>'+
+      '<div class="row mt8"><div class="grow"><div class="fare-big">'+yen(r.earn)+'</div>'+
+      '<div class="sub">売上見込み（運賃 '+yen(r.fare)+'）</div></div>'+
+      '<div style="text-align:right"><b style="font-size:18px">合計 約'+Math.round(r.pickupMin+r.tripMin)+'分</b>'+
+      '<div class="sub">'+(r.pickupKm+r.tripKm).toFixed(1)+' km</div></div></div>'+
+      routeLines()+
+      '<div class="row mt8"><div class="avatar" style="width:44px;height:44px;flex-basis:44px;font-size:17px">'+esc(r.passenger[0])+'</div>'+
+      '<div class="grow"><b>'+esc(r.passenger)+'さん</b><div class="sub">★ '+r.pRating+'</div></div></div>'+
+      '<div class="btnrow mt"><button type="button" class="btn btn-ghost" id="declineBtn">見送る</button>'+
+      '<button type="button" class="btn btn-blue" id="acceptBtn" style="flex:1.6">受注する</button></div>';
+    $("#acceptBtn").addEventListener("click",accept);
+    $("#declineBtn").addEventListener("click",()=>decline());
+    return;
+  }
+
+  if(S.phase==="pickup"){
+    sh.innerHTML='<div class="grab"></div>'+
+      '<h1>乗車場所へ向かっています</h1>'+
+      '<p class="sub" id="progText">残り約'+Math.round(r.pickupMin)+'分 ・ '+r.pickupKm.toFixed(1)+' km</p>'+
+      '<div class="progress mt8"><i id="progFill" style="width:'+(S.progress*100)+'%"></i></div>'+
+      routeLines()+passengerRow()+
+      '<a class="btn btn-black mt" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+
+        S.driver.lat+','+S.driver.lng+'&destination='+r.pickup.lat+','+r.pickup.lng+'&travelmode=driving">Googleマップでナビ開始 ↗</a>'+
+      '<button type="button" class="btn btn-blue mt8" id="arriveBtn">到着しました</button>'+
+      cancelBlock();
+    bindPassengerBtns(); bindCancel();
+    $("#arriveBtn").addEventListener("click",arrived);
+    return;
+  }
+
+  if(S.phase==="arrived"){
+    sh.innerHTML='<div class="grab"></div>'+
+      '<h1>到着しました</h1>'+
+      '<p class="sub">'+esc(r.pickup.name)+' で乗客を待っています。乗客が伝える4桁の乗車PINを入力してください。</p>'+
+      '<p class="sub mt8" id="waitText">待機時間 0:00</p>'+
+      passengerRow()+
+      '<div class="pin-input" id="pinBox">'+
+        [0,1,2,3].map(i=>'<input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="PIN '+(i+1)+'桁目" data-pin="'+i+'">').join("")+
+      '</div><div class="pin-err" id="pinErr"></div>'+
+      '<button type="button" class="btn btn-blue mt8" id="startBtn">PINを確認して乗車開始</button>'+
+      cancelBlock();
+    bindPassengerBtns(); bindCancel();
+    const inputs=[...sh.querySelectorAll("[data-pin]")];
+    inputs.forEach((inp,i)=>{
+      inp.addEventListener("input",()=>{
+        inp.value=inp.value.replace(/\D/g,"").slice(0,1);
+        if(inp.value&&i<3) inputs[i+1].focus();
+      });
+      inp.addEventListener("keydown",e=>{
+        if(e.key==="Backspace"&&!inp.value&&i>0) inputs[i-1].focus();
+      });
+    });
+    setTimeout(()=>inputs[0].focus(),350);
+    $("#startBtn").addEventListener("click",()=>{
+      const code=inputs.map(x=>x.value).join("");
+      if(code.length<4){ $("#pinErr").textContent="4桁のPINを入力してください"; return; }
+      if(r.pin&&code!==r.pin){
+        $("#pinErr").textContent="PINが違います。乗客にもう一度確認してください（メッセージでも届いています）";
+        if(navigator.vibrate) navigator.vibrate(180);
+        inputs.forEach(x=>x.value=""); inputs[0].focus();
+        return;
+      }
+      startTrip();
+    });
+    return;
+  }
+
+  if(S.phase==="trip"){
+    sh.innerHTML='<div class="grab"></div>'+
+      '<h1>'+esc(r.dest.name)+' へ運行中</h1>'+
+      '<p class="sub" id="progText">残り約'+Math.round(r.tripMin)+'分 ・ '+r.tripKm.toFixed(1)+' km</p>'+
+      '<div class="progress mt8"><i id="progFill" style="width:'+(S.progress*100)+'%"></i></div>'+
+      routeLines()+passengerRow()+
+      '<a class="btn btn-black mt" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+
+        r.pickup.lat+','+r.pickup.lng+'&destination='+r.dest.lat+','+r.dest.lng+'&travelmode=driving">Googleマップでナビ開始 ↗</a>'+
+      '<button type="button" class="btn btn-blue mt8" id="completeBtn">目的地に到着・運行を完了</button>'+
+      cancelBlock();
+    bindPassengerBtns(); bindCancel();
+    $("#completeBtn").addEventListener("click",completeTrip);
+    return;
+  }
+
+  if(S.phase==="done"){
+    sh.innerHTML='<div class="grab"></div>'+
+      '<h1>運行が完了しました</h1>'+
+      '<p class="sub">'+esc(r.pickup.name)+' → '+esc(r.dest.name)+'</p>'+
+      '<div class="mt">'+
+      '<div class="kv"><span>走行距離</span><b>'+r.tripKm.toFixed(1)+' km</b></div>'+
+      '<div class="kv"><span>所要時間（目安）</span><b>約'+Math.round(r.tripMin)+'分</b></div>'+
+      '<div class="kv"><span>メーター運賃</span><b>'+yen(r.meter)+'</b></div>'+
+      (r.surge>1?'<div class="kv"><span>需要倍率</span><b>×'+r.surge.toFixed(1)+'</b></div>':"")+
+      '<div class="kv"><span>乗客のお支払い</span><b>'+yen(r.fare)+'</b></div>'+
+      '<div class="kv"><span>手数料（15%）</span><b>−'+yen(r.fare-r.earn)+'</b></div>'+
+      '<div class="kv total"><span>売上</span><b>'+yen(r.earn)+'</b></div></div>'+
+      '<h2 style="text-align:center">'+esc(r.passenger)+'さんを評価</h2>'+
+      '<div class="stars" id="stars">'+[1,2,3,4,5].map(i=>
+        '<button type="button" data-star="'+i+'" class="'+(i<=S.rating?"on":"")+'" aria-label="'+i+'つ星">★</button>').join("")+'</div>'+
+      '<button type="button" class="btn btn-blue" id="finishBtn">評価を送信して次の依頼を待つ</button>';
+    sh.querySelectorAll("[data-star]").forEach(b=>b.addEventListener("click",()=>{
+      S.rating=Number(b.dataset.star);
+      sh.querySelectorAll("[data-star]").forEach(x=>x.classList.toggle("on",Number(x.dataset.star)<=S.rating));
+    }));
+    $("#finishBtn").addEventListener("click",finishRating);
+    return;
+  }
+}
+render();
+</script>
+</body>
+</html>
