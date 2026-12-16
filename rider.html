@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Uberタクシー 乗客用</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:#111;background:#e8e8e8}
+button,input{font:inherit}
+button{min-height:44px;cursor:pointer;border:0;background:none;color:inherit}
+#app{position:relative;height:100dvh;max-width:1100px;margin:0 auto;background:#fff;overflow:hidden}
+#mapWrap{position:absolute;inset:0}
+#map{width:100%;height:100%;border:0;display:block}
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px;pointer-events:none;z-index:5}
+.pill{pointer-events:auto;background:#fff;border-radius:999px;box-shadow:0 2px 12px rgba(0,0,0,.22);padding:10px 16px;font-weight:800;font-size:18px;letter-spacing:.02em}
+.pill small{display:block;font-size:10px;font-weight:600;color:#666;letter-spacing:.08em}
+.iconbtn{pointer-events:auto;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.22);font-size:20px;display:grid;place-items:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.25);padding:10px 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:78dvh;overflow-y:auto}
+.grab{width:44px;height:5px;border-radius:3px;background:#ddd;margin:2px auto 14px}
+h1{font-size:24px;margin:0 0 14px;line-height:1.25}
+h2{font-size:20px;margin:0 0 10px}
+.sub{color:#555;font-size:14px;line-height:1.6;margin:0 0 14px}
+.fields{background:#f3f3f3;border-radius:14px;padding:6px 14px;position:relative}
+.frow{display:flex;align-items:center;gap:12px;padding:4px 0}
+.frow+.frow{border-top:1px solid #e2e2e2}
+.dot{width:10px;height:10px;border-radius:50%;background:#111;flex:none}
+.sq{width:10px;height:10px;background:#111;flex:none}
+.frow input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:16px;padding:12px 0;min-height:44px}
+.frow input::placeholder{color:#777}
+.clear{width:36px;height:36px;border-radius:50%;background:#ddd;color:#333;font-size:14px;flex:none;display:none;place-items:center}
+.clear.on{display:grid}
+.swap{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2);display:none}
+.suggest{margin-top:10px}
+.sug{display:flex;gap:14px;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid #eee;align-items:flex-start}
+.sug .pin{width:38px;height:38px;border-radius:50%;background:#f0f0f0;display:grid;place-items:center;flex:none;font-size:16px}
+.sug b{display:block;font-size:15px}
+.sug span{display:block;color:#666;font-size:13px;margin-top:2px;line-height:1.45}
+.quick{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.chip{background:#f3f3f3;border-radius:999px;padding:10px 16px;font-weight:600;font-size:14px;min-height:44px}
+.primary{width:100%;background:#111;color:#fff;border-radius:12px;padding:16px;font-size:17px;font-weight:700;margin-top:16px}
+.primary:disabled{background:#ccc;cursor:not-allowed}
+.ghost{width:100%;padding:14px;font-weight:700;color:#333;margin-top:6px}
+.routeinfo{display:flex;gap:10px;margin:14px 0}
+.stat{flex:1;background:#f6f6f6;border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:12px;color:#666}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border:2px solid #eee;border-radius:16px;margin-top:10px;background:#fff}
+.opt.sel{border-color:#111}
+.opt .car{font-size:30px;width:52px;text-align:center;flex:none}
+.opt .meta{flex:1;min-width:0}
+.opt b{font-size:16px}
+.opt .meta span{display:block;color:#666;font-size:13px;margin-top:2px}
+.opt .fare{font-weight:800;font-size:16px;white-space:nowrap}
+.pay{display:flex;justify-content:space-between;align-items:center;padding:16px 2px 4px;font-size:15px}
+.pay b{font-weight:700}
+.driver{display:flex;gap:14px;align-items:center;margin:14px 0}
+.avatar{width:62px;height:62px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+.driver .meta{flex:1;min-width:0}
+.driver b{font-size:18px}
+.driver span{display:block;color:#555;font-size:14px;margin-top:2px}
+.plate{background:#f3f3f3;border-radius:10px;padding:10px 14px;text-align:center}
+.plate b{font-size:17px;letter-spacing:.06em}
+.plate span{display:block;font-size:12px;color:#666}
+.pinbox{display:flex;align-items:center;gap:14px;background:#f6f6f6;border-radius:14px;padding:14px;margin-top:12px}
+.pinbox .code{font-size:30px;font-weight:900;letter-spacing:.28em}
+.pinbox p{margin:0;color:#555;font-size:13px;line-height:1.55}
+.progress{height:8px;background:#eee;border-radius:4px;overflow:hidden;margin:16px 0 8px}
+.progress i{display:block;height:100%;background:#111;width:0;transition:width .6s linear}
+.msg{background:#f3f3f3;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:14px;line-height:1.6;margin-top:12px}
+.msg b{display:block;font-size:12px;color:#666;margin-bottom:3px}
+.searching{display:flex;align-items:center;gap:14px}
+.spinner{width:44px;height:44px;border-radius:50%;border:5px solid #eee;border-top-color:#111;animation:spin 0.9s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}.progress i{transition:none}}
+.receipt{border-top:1px dashed #ccc;margin-top:14px;padding-top:12px}
+.receipt div{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
+.receipt .total{font-weight:900;font-size:18px;border-top:1px solid #eee;margin-top:8px;padding-top:12px}
+.stars{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.stars button{font-size:36px;width:52px;height:52px;color:#ccc;padding:0}
+.stars button.on{color:#111}
+.tips{display:flex;gap:10px}
+.tips button{flex:1;background:#f3f3f3;border-radius:12px;padding:14px;font-weight:700}
+.tips button.sel{background:#111;color:#fff}
+
+.roombox{background:#111;color:#fff;border-radius:16px;padding:14px;margin:0 0 16px}
+.roombox label{display:block;font-size:12px;font-weight:800;color:#cfcfcf;margin:0 0 6px}
+.roombox input{width:100%;border:1px solid #444;background:#222;color:#fff;border-radius:10px;padding:12px;font-size:16px;outline:none;min-height:48px}
+.roombox input:focus{border-color:#fff}
+.roomgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}
+.roomstatus{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.5;color:#ddd;margin-top:10px}
+.conndot{width:9px;height:9px;border-radius:50%;background:#777;flex:none}
+.conndot.on{background:#35d07f;box-shadow:0 0 0 4px rgba(53,208,127,.18)}
+.conndot.err{background:#ff5a4e}
+.conndot.warn{background:#f5b301;box-shadow:0 0 0 4px rgba(245,179,1,.18)}
+.genbtn{margin-top:10px;background:#fff;color:#111;border-radius:999px;padding:9px 14px;font-weight:800;font-size:13px;min-height:40px}
+.chat{margin-top:16px;border-top:1px solid #eee;padding-top:14px}
+.chat h3{font-size:15px;margin:0 0 10px}
+.chatlist{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;padding:2px}
+.bubble{max-width:82%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.55;word-break:break-word;background:#f1f1f1;align-self:flex-start;border-bottom-left-radius:5px}
+.bubble.me{background:#111;color:#fff;align-self:flex-end;border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.bubble small{display:block;font-size:11px;opacity:.65;margin-bottom:2px}
+.chatempty{color:#777;font-size:13px;text-align:center;padding:8px}
+.composer{display:flex;gap:8px;margin-top:10px}
+.composer input{flex:1;min-width:0;border:1px solid #ddd;border-radius:999px;padding:12px 15px;font-size:16px;outline:none;min-height:48px}
+.composer button{background:#111;color:#fff;border-radius:999px;padding:0 18px;font-weight:800;min-height:48px}
+.sharedtag{display:inline-flex;align-items:center;gap:7px;background:#e9f8f0;color:#087443;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:800;margin-bottom:10px}
+.locnote{font-size:12px;color:#777;line-height:1.55;margin-top:8px}
+@media(max-width:430px){.roomgrid{grid-template-columns:1fr}}
+.hidden{display:none!important}
+.note{font-size:12px;color:#888;line-height:1.6;margin-top:12px}
+@media(min-width:760px){
+ .sheet{left:24px;right:auto;bottom:24px;width:430px;border-radius:22px;max-height:calc(100dvh - 120px);padding-bottom:20px}
+ .grab{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="mapWrap"><iframe id="map" title="Googleマップ" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+  <div class="topbar">
+    <div class="pill"><small>UBER TAXI</small>乗客用</div>
+    <button class="iconbtn" id="locBtn" aria-label="現在地を使う" title="現在地を使う">◎</button>
+  </div>
+
+  <!-- Step 1: search -->
+  <section class="sheet" id="stepSearch">
+    <div class="grab"></div>
+    <h1>どこへ行きますか？</h1>
+    <div class="roombox">
+      <div class="roomgrid">
+        <div>
+          <label for="roomCode">合言葉（部屋コード）</label>
+          <input id="roomCode" placeholder="ランダム生成がおすすめ" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">
+        </div>
+        <div>
+          <label for="passengerName">乗客名</label>
+          <input id="passengerName" placeholder="例：DENDA" autocomplete="name" maxlength="24">
+        </div>
+      </div>
+      <div class="roomstatus"><span class="conndot" id="connDot"></span><span id="roomStatus">コード未入力：AIドライバー相手で完結します</span></div>
+      <button class="genbtn" id="genRoom" type="button">合言葉をランダム生成</button>
+    </div>
+    <div class="fields">
+      <div class="frow"><span class="dot"></span><input id="pickup" placeholder="乗車場所" autocomplete="off"><button class="clear" data-clear="pickup" aria-label="乗車場所を消す">✕</button></div>
+      <div class="frow"><span class="sq"></span><input id="dest" placeholder="行き先を検索" autocomplete="off"><button class="clear" data-clear="dest" aria-label="行き先を消す">✕</button></div>
+    </div>
+    <div class="suggest" id="suggest"></div>
+    <div class="quick" id="quick">
+      <button class="chip" data-q="羽田空港 第1ターミナル">✈ 羽田空港</button>
+      <button class="chip" data-q="東京駅">東京駅</button>
+      <button class="chip" data-q="新宿駅">新宿駅</button>
+      <button class="chip" data-q="渋谷駅">渋谷駅</button>
+      <button class="chip" data-q="吉祥寺駅">吉祥寺駅</button>
+    </div>
+    <button class="primary" id="toOptions" disabled>料金と車両を見る</button>
+    <p class="note">合言葉を入れると、同じコードのドライバー用HTMLとFirebaseでリアルタイム共有します。未入力ならAIドライバー相手です。場所の候補はネット検索（OpenStreetMap）と主要地点リスト、地図はGoogleマップです。実際の車は来ません。</p>
+  </section>
+
+  <!-- Step 2: options -->
+  <section class="sheet hidden" id="stepOptions">
+    <div class="grab"></div>
+    <h2 id="optTitle">車両を選ぶ</h2>
+    <p class="sub" id="optRoute"></p>
+    <div class="routeinfo">
+      <div class="stat"><b id="stDist">–</b><span>距離（目安）</span></div>
+      <div class="stat"><b id="stTime">–</b><span>所要時間（目安）</span></div>
+      <div class="stat"><b id="stEta">–</b><span>迎車まで</span></div>
+    </div>
+    <div id="opts"></div>
+    <div class="pay"><span>💳 支払い</span><b>カード •••• 4242</b></div>
+    <button class="primary" id="confirmPickup">乗車場所を確認する</button>
+    <button class="ghost" id="backSearch">← 場所を変える</button>
+  </section>
+
+  <!-- Step 3: confirm pickup -->
+  <section class="sheet hidden" id="stepConfirm">
+    <div class="grab"></div>
+    <h2>乗車場所を確認</h2>
+    <p class="sub">ドライバーはこの場所へ向かいます。目印になる場所でお待ちください。</p>
+    <div class="fields">
+      <div class="frow"><span class="dot"></span><div style="flex:1;padding:12px 0"><b id="cfPickup"></b><div style="color:#666;font-size:13px" id="cfPickupAddr"></div></div></div>
+      <div class="frow"><span class="sq"></span><div style="flex:1;padding:12px 0"><b id="cfDest"></b><div style="color:#666;font-size:13px" id="cfDestAddr"></div></div></div>
+    </div>
+    <button class="primary" id="requestBtn">配車をリクエスト</button>
+    <button class="ghost" id="backOptions">← 戻る</button>
+  </section>
+
+  <!-- Step 4: trip -->
+  <section class="sheet hidden" id="stepTrip">
+    <div class="grab"></div>
+    <div id="tripBody"></div>
+  </section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script>
+var PLACES=[
+["東京駅","とうきょうえき","東京都千代田区丸の内1丁目",35.6812,139.7671],
+["新宿駅","しんじゅくえき","東京都新宿区新宿3丁目",35.6896,139.7006],
+["渋谷駅","しぶやえき","東京都渋谷区道玄坂1丁目",35.6580,139.7016],
+["池袋駅","いけぶくろえき","東京都豊島区南池袋1丁目",35.7295,139.7109],
+["品川駅","しながわえき","東京都港区高輪3丁目",35.6285,139.7388],
+["上野駅","うえのえき","東京都台東区上野7丁目",35.7141,139.7774],
+["吉祥寺駅","きちじょうじえき","東京都武蔵野市吉祥寺南町1丁目",35.7023,139.5799],
+["羽田空港 第1ターミナル","はねだくうこう だいいちたーみなる","東京都大田区羽田空港3丁目",35.5494,139.7798],
+["羽田空港 第3ターミナル","はねだくうこう だいさんたーみなる","東京都大田区羽田空港2丁目",35.5440,139.7687],
+["成田空港 第1ターミナル","なりたくうこう","千葉県成田市三里塚御料牧場1-1",35.7720,140.3929],
+["東京スカイツリー","とうきょうすかいつりー","東京都墨田区押上1丁目",35.7101,139.8107],
+["東京タワー","とうきょうたわー","東京都港区芝公園4丁目",35.6586,139.7454],
+["浅草寺","せんそうじ","東京都台東区浅草2丁目",35.7148,139.7967],
+["明治神宮","めいじじんぐう","東京都渋谷区代々木神園町1-1",35.6764,139.6993],
+["六本木ヒルズ","ろっぽんぎひるず","東京都港区六本木6丁目",35.6605,139.7292],
+["銀座駅","ぎんざえき","東京都中央区銀座4丁目",35.6717,139.7650],
+["秋葉原駅","あきはばらえき","東京都千代田区外神田1丁目",35.6984,139.7731],
+["横浜駅","よこはまえき","神奈川県横浜市西区高島2丁目",35.4658,139.6223],
+["みなとみらい駅","みなとみらいえき","神奈川県横浜市西区みなとみらい3丁目",35.4575,139.6324],
+["川崎駅","かわさきえき","神奈川県川崎市川崎区駅前本町",35.5313,139.6970],
+["大宮駅","おおみやえき","埼玉県さいたま市大宮区錦町",35.9064,139.6237],
+["千葉駅","ちばえき","千葉県千葉市中央区新千葉1丁目",35.6133,140.1135],
+["町田駅","まちだえき","東京都町田市原町田6丁目",35.5438,139.4459],
+["立川駅","たちかわえき","東京都立川市曙町2丁目",35.6980,139.4137],
+["お台場海浜公園駅","おだいばかいひんこうえんえき","東京都港区台場1丁目",35.6299,139.7763],
+["豊洲市場","とよすしじょう","東京都江東区豊洲6丁目",35.6453,139.7863],
+["東京ディズニーランド","とうきょうでぃずにーらんど","千葉県浦安市舞浜1-1",35.6329,139.8804],
+["下北沢駅","しもきたざわえき","東京都世田谷区北沢2丁目",35.6613,139.6668],
+["中目黒駅","なかめぐろえき","東京都目黒区上目黒3丁目",35.6444,139.6992],
+["恵比寿駅","えびすえき","東京都渋谷区恵比寿南1丁目",35.6467,139.7101],
+["自由が丘駅","じゆうがおかえき","東京都目黒区自由が丘1丁目",35.6074,139.6686],
+["二子玉川駅","ふたこたまがわえき","東京都世田谷区玉川2丁目",35.6122,139.6273],
+["赤羽駅","あかばねえき","東京都北区赤羽1丁目",35.7776,139.7209],
+["北千住駅","きたせんじゅえき","東京都足立区千住旭町",35.7497,139.8050],
+["錦糸町駅","きんしちょうえき","東京都墨田区江東橋3丁目",35.6969,139.8143],
+["有明アリーナ","ありあけありーな","東京都江東区有明1丁目",35.6439,139.7938],
+["幕張メッセ","まくはりめっせ","千葉県千葉市美浜区中瀬2丁目",35.6480,140.0344],
+["東京ドーム","とうきょうどーむ","東京都文京区後楽1丁目",35.7056,139.7519],
+["国立競技場","こくりつきょうぎじょう","東京都新宿区霞ヶ丘町10-1",35.6779,139.7149],
+["新橋駅","しんばしえき","東京都港区新橋2丁目",35.6662,139.7583]
+].map(function(p){return{name:p[0],kana:p[1],addr:p[2],lat:p[3],lng:p[4]}});
+
+var state={pickup:null,dest:null,activeField:'dest',option:0,timers:[],pin:'',rating:0,tip:0,fare:0,shared:false,roomCode:'',requestId:'',roomRef:null,roomHandler:null,sharedStatus:'',sharedData:null,watchId:null,lastLocWrite:0,lastMapKey:'',locError:'',connected:null,requestStartedAt:0};
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtYen(n){return '¥'+Math.round(n).toLocaleString('ja-JP')}
+
+function mapShow(q,zoom){
+  $('map').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&z='+(zoom||14)+'&hl=ja&output=embed';
+}
+function mapRoute(a,b){
+  $('map').src='https://maps.google.com/maps?saddr='+a.lat+','+a.lng+'&daddr='+b.lat+','+b.lng+'&hl=ja&output=embed';
+}
+mapShow('東京駅',13);
+
+function haversine(a,b){
+  var R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180;
+  var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function tripStats(){
+  var straight=haversine(state.pickup,state.dest);
+  var km=Math.max(0.6,straight*1.32);
+  var mins=Math.max(4,Math.round(km/0.42)); /* ~25km/h avg */
+  return{km:km,mins:mins};
+}
+function baseFare(km){
+  /* Tokyo taxi approx: 500 yen first 1.096km, 100 yen per 255m */
+  if(km<=1.096)return 500;
+  return 500+Math.ceil((km-1.096)/0.255)*100;
+}
+var OPTIONS=[
+ {name:'Uber Taxi',desc:'タクシー・最大4名',car:'🚕',mult:1},
+ {name:'Premium',desc:'高級車・最大4名',car:'🚙',mult:1.7},
+ {name:'XL',desc:'大型車・最大6名',car:'🚐',mult:1.45}
+];
+
+function showStep(id){
+  ['stepSearch','stepOptions','stepConfirm','stepTrip'].forEach(function(s){$(s).classList.toggle('hidden',s!==id)});
+}
+function refreshReady(){
+  $('toOptions').disabled=!(state.pickup&&state.dest);
+  document.querySelectorAll('.clear').forEach(function(b){
+    b.classList.toggle('on',!!$(b.dataset.clear).value);
+  });
+}
+function setPlace(field,place){
+  state[field]=place;
+  $(field).value=place.name;
+  $('suggest').innerHTML='';
+  if(state.pickup&&state.dest)mapRoute(state.pickup,state.dest);
+  else mapShow(place.lat+','+place.lng,15);
+  refreshReady();
+}
+
+var debounce=null,searchSeq=0;
+function localMatches(q){
+  q=q.trim().toLowerCase();if(!q)return[];
+  return PLACES.filter(function(p){
+    return p.name.toLowerCase().indexOf(q)>=0||p.kana.indexOf(q)>=0||p.addr.indexOf(q)>=0;
+  }).slice(0,6);
+}
+function renderSuggest(list,field,note){
+  var box=$('suggest');
+  if(!list.length){box.innerHTML=note?'<p class="sub">'+esc(note)+'</p>':'';return}
+  box.innerHTML=list.map(function(p,i){
+    return '<button class="sug" data-i="'+i+'"><span class="pin">📍</span><span><b>'+esc(p.name)+'</b><span>'+esc(p.addr||'')+'</span></span></button>';
+  }).join('');
+  box.querySelectorAll('.sug').forEach(function(btn){
+    btn.onclick=function(){setPlace(field,list[+btn.dataset.i])};
+  });
+}
+function search(field,q){
+  var seq=++searchSeq;
+  var local=localMatches(q);
+  renderSuggest(local,field,q.trim()?'候補を検索中…':'');
+  if(q.trim().length<2)return;
+  clearTimeout(debounce);
+  debounce=setTimeout(function(){
+    var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=jp&accept-language=ja&q='+encodeURIComponent(q);
+    fetch(url).then(function(r){return r.json()}).then(function(rows){
+      if(seq!==searchSeq)return;
+      var seen={},merged=local.slice();
+      local.forEach(function(p){seen[p.name]=1});
+      (rows||[]).forEach(function(r){
+        var name=(r.name||r.display_name.split(',')[0]).trim();
+        if(seen[name])return;seen[name]=1;
+        merged.push({name:name,addr:r.display_name,lat:parseFloat(r.lat),lng:parseFloat(r.lon)});
+      });
+      renderSuggest(merged.slice(0,8),field,merged.length?'':'候補が見つかりませんでした。別の言葉で試してください。');
+    }).catch(function(){
+      if(seq!==searchSeq)return;
+      renderSuggest(local,field,local.length?'':'ネット検索に接続できませんでした。主要地点の名前・かなで試してください。');
+    });
+  },380);
+}
+['pickup','dest'].forEach(function(field){
+  var input=$(field);
+  input.addEventListener('focus',function(){state.activeField=field;if(input.value)search(field,input.value)});
+  input.addEventListener('input',function(){
+    state[field]=null;refreshReady();search(field,input.value);
+  });
+});
+document.querySelectorAll('.clear').forEach(function(b){
+  b.onclick=function(){var f=b.dataset.clear;$(f).value='';state[f]=null;$('suggest').innerHTML='';refreshReady();$(f).focus()};
+});
+document.querySelectorAll('#quick .chip').forEach(function(chip){
+  chip.onclick=function(){
+    var q=chip.dataset.q;
+    var p=PLACES.filter(function(x){return x.name===q})[0];
+    if(p)setPlace('dest',p);
+    if(!state.pickup)$('pickup').focus();
+  };
+});
+$('locBtn').onclick=function(){
+  if(!navigator.geolocation){alert2('この端末では位置情報が使えません');return}
+  $('locBtn').textContent='…';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    $('locBtn').textContent='◎';
+    setPlace(state.activeField==='dest'&&state.pickup?'dest':'pickup',
+      {name:'現在地',addr:'端末の位置情報',lat:pos.coords.latitude,lng:pos.coords.longitude});
+  },function(){
+    $('locBtn').textContent='◎';
+    alert2('位置情報を取得できませんでした。乗車場所を検索して選んでください。');
+  },{enableHighAccuracy:true,timeout:10000});
+};
+function alert2(msg){
+  $('suggest').innerHTML='<p class="sub">'+esc(msg)+'</p>';
+}
+/* default pickup: Tokyo Station so the flow is immediately usable */
+state.pickup=PLACES[0];$('pickup').value=PLACES[0].name;refreshReady();
+
+$('toOptions').onclick=function(){
+  var st=tripStats(),base=baseFare(st.km);
+  $('optRoute').textContent=state.pickup.name+' → '+state.dest.name;
+  $('stDist').textContent=st.km.toFixed(1)+' km';
+  $('stTime').textContent='約'+st.mins+'分';
+  $('stEta').textContent='約'+(3+Math.floor(Math.random()*4))+'分';
+  $('opts').innerHTML=OPTIONS.map(function(o,i){
+    var fare=Math.round(base*o.mult/10)*10;
+    return '<button class="opt'+(i===state.option?' sel':'')+'" data-i="'+i+'"><span class="car">'+o.car+'</span><span class="meta"><b>'+o.name+'</b><span>'+o.desc+' ・ 約'+st.mins+'分</span></span><span class="fare">'+fmtYen(fare)+'</span></button>';
+  }).join('');
+  document.querySelectorAll('.opt').forEach(function(el){
+    el.onclick=function(){
+      state.option=+el.dataset.i;
+      document.querySelectorAll('.opt').forEach(function(x){x.classList.toggle('sel',x===el)});
+    };
+  });
+  mapRoute(state.pickup,state.dest);
+  showStep('stepOptions');
+};
+$('backSearch').onclick=function(){showStep('stepSearch')};
+$('confirmPickup').onclick=function(){
+  $('cfPickup').textContent=state.pickup.name;$('cfPickupAddr').textContent=state.pickup.addr||'';
+  $('cfDest').textContent=state.dest.name;$('cfDestAddr').textContent=state.dest.addr||'';
+  mapShow(state.pickup.lat+','+state.pickup.lng,16);
+  showStep('stepConfirm');
+};
+$('backOptions').onclick=function(){mapRoute(state.pickup,state.dest);showStep('stepOptions')};
+
+var DRIVERS=[
+ {name:'田中 健一',initial:'田',rating:'4.92',trips:'3,240回',car:'トヨタ クラウン',plate:'品川 300 あ 12-34'},
+ {name:'佐藤 美咲',initial:'佐',rating:'4.97',trips:'5,108回',car:'トヨタ アルファード',plate:'足立 330 さ 56-78'},
+ {name:'鈴木 大輔',initial:'鈴',rating:'4.89',trips:'2,764回',car:'日産 セレナ',plate:'練馬 500 す 90-12'}
+];
+function later(fn,ms){state.timers.push(setTimeout(fn,ms))}
+function clearTimers(){state.timers.forEach(clearTimeout);state.timers=[]}
+
+
+/* ===== Firebase shared mode (rooms/<roomCode>/...) ===== */
+var firebaseConfig={
+  apiKey:"AIzaSyBJSyPWtp4KTu9Hq3AYkohADgBB-oy5Kn4",
+  authDomain:"uber-sin1.firebaseapp.com",
+  databaseURL:"https://uber-sin1-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"uber-sin1",
+  storageBucket:"uber-sin1.firebasestorage.app",
+  messagingSenderId:"821109454276",
+  appId:"1:821109454276:web:b3dd38365f676f9a352091",
+  measurementId:"G-6Y99HXNDVY"
+};
+var fbDb=null;
+function normalizeRoomCode(v){
+  return String(v||'').trim().toUpperCase().replace(/\s+/g,'').replace(/[^A-Z0-9_-]/g,'').slice(0,32);
+}
+function passengerDisplayName(){
+  var n=$('passengerName').value.trim();
+  return n||'乗客';
+}
+function setRoomStatus(text,mode){
+  $('roomStatus').textContent=text;
+  $('connDot').className='conndot'+(mode?' '+mode:'');
+}
+function refreshRoomStatus(){
+  var code=normalizeRoomCode($('roomCode').value);
+  if(!code){setRoomStatus('コード未入力：AIドライバー相手で完結します','');return}
+  if(!window.firebase||!firebase.database){setRoomStatus('部屋「'+code+'」：Firebase SDKを読み込めていません。通信環境を確認してください','err');return}
+  if(state.connected===false){setRoomStatus('部屋「'+code+'」：Firebaseへ接続中…','warn');return}
+  if(state.connected!==true){setRoomStatus('部屋「'+code+'」：Firebase接続を確認中…','warn');return}
+  setRoomStatus('部屋「'+code+'」：同じコードのドライバーと共有します','on');
+}
+function initFirebase(){
+  if(fbDb)return fbDb;
+  if(!window.firebase||!firebase.initializeApp||!firebase.database)return null;
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+    fbDb=firebase.database();
+    fbDb.ref('.info/connected').on('value',function(snap){
+      state.connected=!!snap.val();
+      refreshRoomStatus();
+    },function(){state.connected=null;refreshRoomStatus()});
+    return fbDb;
+  }catch(e){return null}
+}
+function serverNow(){
+  try{return firebase.database.ServerValue.TIMESTAMP}catch(e){return Date.now()}
+}
+function placePayload(p){
+  return {name:p.name,address:p.addr||'',addr:p.addr||'',lat:p.lat,lng:p.lng,latitude:p.lat,longitude:p.lng};
+}
+function cleanupShared(stopListening){
+  if(state.watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(state.watchId);state.watchId=null}
+  if(stopListening&&state.roomRef&&state.roomHandler){
+    try{state.roomRef.off('value',state.roomHandler)}catch(e){}
+    state.roomHandler=null;
+  }
+}
+function leaveSharedToSearch(){
+  cleanupShared(true);
+  state.shared=false;state.sharedStatus='';state.sharedData=null;state.lastMapKey='';
+  showStep('stepSearch');
+  if(state.pickup&&state.dest)mapRoute(state.pickup,state.dest);
+  refreshRoomStatus();
+}
+function startPassengerLocation(){
+  if(!navigator.geolocation){state.locError='この端末では位置情報が使えません';return}
+  if(state.watchId!==null)return;
+  state.watchId=navigator.geolocation.watchPosition(function(pos){
+    state.locError='';
+    var now=Date.now();
+    if(!state.shared||!state.roomRef||now-state.lastLocWrite<5000)return;
+    state.lastLocWrite=now;
+    var loc={
+      lat:pos.coords.latitude,lng:pos.coords.longitude,
+      latitude:pos.coords.latitude,longitude:pos.coords.longitude,
+      accuracy:pos.coords.accuracy||null,
+      passengerName:passengerDisplayName(),requestId:state.requestId,
+      updatedAt:serverNow()
+    };
+    state.roomRef.child('passengerLocation').set(loc).catch(function(){});
+    state.roomRef.child('request/passengerLocation').set(loc).catch(function(){});
+  },function(err){
+    state.locError=err&&err.code===1?'位置情報が許可されていないため、現在地は共有していません':'現在地を取得できませんでした';
+    var el=$('locNote');if(el)el.textContent=state.locError;
+  },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+}
+function normalizeStatus(raw){
+  var s=String(raw||'').toLowerCase();
+  if(['requested','pending','searching','waiting','new'].indexOf(s)>=0)return 'requested';
+  if(['accepted','assigned','driver_assigned','en_route','arriving','on_the_way','pickup'].indexOf(s)>=0)return 'accepted';
+  if(['arrived','driver_arrived','at_pickup'].indexOf(s)>=0)return 'arrived';
+  if(['started','in_progress','on_trip','riding','picked_up','trip'].indexOf(s)>=0)return 'in_trip';
+  if(['completed','complete','done','finished'].indexOf(s)>=0)return 'completed';
+  if(['cancelled','canceled','driver_cancelled','driver_canceled','passenger_cancelled','passenger_canceled'].indexOf(s)>=0)return 'cancelled';
+  if(['declined','rejected','no_driver'].indexOf(s)>=0)return 'declined';
+  return s||'requested';
+}
+function firstVal(obj,keys){
+  if(!obj)return null;
+  for(var i=0;i<keys.length;i++){if(obj[keys[i]]!==undefined&&obj[keys[i]]!==null&&obj[keys[i]]!=='')return obj[keys[i]]}
+  return null;
+}
+function driverInfo(data,req){
+  var d=(req&&req.driver)||data.driver||{};
+  if(typeof d==='string')d={name:d};
+  return {
+    name:firstVal(d,['name','driverName'])||firstVal(req,['driverName'])||'',
+    rating:firstVal(d,['rating','driverRating'])||firstVal(req,['driverRating'])||'',
+    car:firstVal(d,['car','vehicle','vehicleName','carName'])||firstVal(req,['driverCar','vehicleName'])||'',
+    plate:firstVal(d,['plate','licensePlate','number','plateNumber'])||firstVal(req,['driverPlate','licensePlate'])||'',
+    trips:firstVal(d,['trips','tripCount'])||''
+  };
+}
+function locationOf(obj){
+  if(!obj)return null;
+  var lat=firstVal(obj,['lat','latitude']),lng=firstVal(obj,['lng','lon','longitude']);
+  if(lat===null||lng===null)return null;
+  lat=parseFloat(lat);lng=parseFloat(lng);
+  if(!isFinite(lat)||!isFinite(lng))return null;
+  return {lat:lat,lng:lng};
+}
+function driverLocation(data,req){
+  return locationOf(data.driverLocation)||locationOf(req&&req.driverLocation)||
+    locationOf(data.driver&&data.driver.location)||locationOf(req&&req.driver&&req.driver.location);
+}
+function messageList(data){
+  var raw=data.messages||{},list=[];
+  if(Array.isArray(raw)){
+    raw.forEach(function(m,i){if(m)list.push({key:String(i),value:m})});
+  }else{
+    Object.keys(raw).forEach(function(k){if(raw[k])list.push({key:k,value:raw[k]})});
+  }
+  return list.filter(function(item){
+    var m=item.value;
+    if(m.requestId&&state.requestId&&m.requestId!==state.requestId)return false;
+    return true;
+  }).sort(function(a,b){
+    return (a.value.createdAt||a.value.timestamp||0)-(b.value.createdAt||b.value.timestamp||0);
+  }).slice(-40);
+}
+function messageSender(m){
+  return String(firstVal(m,['sender','role','senderType','from'])||'').toLowerCase();
+}
+function renderMessages(data){
+  var list=messageList(data);
+  if(!list.length)return '<div class="chatempty">まだメッセージはありません</div>';
+  return list.map(function(item){
+    var m=item.value,sender=messageSender(m),mine=sender==='passenger'||sender==='rider'||sender==='me';
+    var name=mine?'あなた':(m.senderName||m.name||'ドライバー');
+    return '<div class="bubble'+(mine?' me':'')+'"><small>'+esc(name)+'</small>'+esc(m.text||m.message||'')+'</div>';
+  }).join('');
+}
+function sharedChatHTML(data){
+  return '<div class="chat"><h3>メッセージ</h3><div class="chatlist" id="chatList">'+renderMessages(data)+'</div>'+
+    '<form class="composer" id="chatForm"><input id="chatInput" placeholder="ドライバーへメッセージ" autocomplete="off" maxlength="300">'+
+    '<button type="submit">送信</button></form></div>';
+}
+function bindSharedChat(){
+  var form=$('chatForm');if(!form)return;
+  var list=$('chatList');if(list)list.scrollTop=list.scrollHeight;
+  form.onsubmit=function(ev){
+    ev.preventDefault();
+    var input=$('chatInput'),text=input.value.trim();
+    if(!text||!state.roomRef)return;
+    input.value='';
+    state.roomRef.child('messages').push({
+      sender:'passenger',role:'passenger',senderName:passengerDisplayName(),
+      text:text,message:text,requestId:state.requestId,createdAt:serverNow(),timestamp:serverNow()
+    }).catch(function(){input.value=text;alert2('メッセージを送信できませんでした')});
+  };
+}
+function updateSharedMap(status,data,req){
+  var dLoc=driverLocation(data,req),key=status+'|';
+  if(status==='accepted'&&dLoc){key+=dLoc.lat.toFixed(3)+','+dLoc.lng.toFixed(3);if(key!==state.lastMapKey){state.lastMapKey=key;mapRoute(dLoc,state.pickup)}return}
+  if(status==='arrived'){key+='pickup';if(key!==state.lastMapKey){state.lastMapKey=key;mapShow(state.pickup.lat+','+state.pickup.lng,16)}return}
+  if(status==='in_trip'){key+='route';if(key!==state.lastMapKey){state.lastMapKey=key;mapRoute(state.pickup,state.dest)}return}
+  if(status==='completed'){key+='dest';if(key!==state.lastMapKey){state.lastMapKey=key;mapShow(state.dest.lat+','+state.dest.lng,15)}return}
+  key+='route';if(key!==state.lastMapKey){state.lastMapKey=key;mapRoute(state.pickup,state.dest)}
+}
+function renderShared(data){
+  data=data||{};
+  var req=data.request||{};
+  if(req.requestId&&state.requestId&&req.requestId!==state.requestId){
+    /* Another request replaced this room; do not hijack the screen. */
+    return;
+  }
+  var status=normalizeStatus(req.status||req.state||req.phase||data.status||data.state);
+  state.sharedStatus=status;state.sharedData=data;
+  var d=driverInfo(data,req);
+  var eta=firstVal(req,['etaMinutes','driverEta','eta'])||firstVal(data,['etaMinutes','driverEta']);
+  var finalFare=firstVal(req,['finalFare','fare','fareEstimate','estimatedFare']);
+  if(finalFare!==null)state.fare=Math.round(parseFloat(finalFare)||state.fare);
+  var draftEl=$('chatInput'),draft=draftEl?draftEl.value:'',hadFocus=document.activeElement===draftEl;
+  var title='',sub='',progress=12;
+  if(status==='requested'){title='ドライバーを探しています…';sub='部屋「'+state.roomCode+'」で配車リクエストを共有中です。ドライバー用HTMLで同じ合言葉を入れてください。';progress=18}
+  else if(status==='accepted'){title='ドライバーが向かっています';sub=(eta?'到着まで約'+eta+'分 ・ ':'')+state.pickup.name+'でお待ちください';progress=45}
+  else if(status==='arrived'){title='ドライバーが到着しました';sub=state.pickup.name+'で乗車PINを伝えてください';progress=65}
+  else if(status==='in_trip'){title='目的地へ向かっています';sub=state.dest.name+'まで運行中です';progress=82}
+  else if(status==='completed'){title=state.dest.name+'に到着しました';sub='運行が完了しました';progress=100}
+  else if(status==='cancelled'){title='キャンセルされました';sub=(req.cancelledBy==='driver'?'ドライバー側でキャンセルされました。':'配車はキャンセルされています。');progress=0}
+  else if(status==='declined'){title='ドライバーが見つかりませんでした';sub='もう一度リクエストするか、合言葉を確認してください。';progress=0}
+  else{title='配車状況を更新中…';sub='部屋「'+state.roomCode+'」と同期しています';progress=30}
+
+  var driverHTML='';
+  if(d.name||d.car||d.plate){
+    var initial=(d.name||'ド').charAt(0);
+    driverHTML='<div class="driver"><div class="avatar">'+esc(initial)+'</div><div class="meta"><b>'+esc(d.name||'ドライバー')+'</b>'+
+      (d.rating?'<span>★ '+esc(d.rating)+(d.trips?' ・ 乗車 '+esc(d.trips):'')+'</span>':'')+
+      (d.car?'<span>'+esc(d.car)+'</span>':'')+'</div>'+
+      (d.plate?'<div class="plate"><b>'+esc(d.plate)+'</b><span>ナンバー</span></div>':'')+'</div>';
+  }else if(status==='requested'){
+    driverHTML='<div class="searching" style="margin-top:14px"><div class="spinner"></div><div><b>受注を待っています</b><p class="sub" style="margin:4px 0 0">ドライバーが受注すると、名前・車両・ナンバーがここに出ます。</p></div></div>';
+  }
+  var pinHTML=(status!=='completed'&&status!=='cancelled'&&status!=='declined')?
+    '<div class="pinbox"><div class="code">'+state.pin+'</div><p><b>乗車PIN</b><br>乗車のときにドライバーへこの4桁を伝えてください。</p></div>':'';
+  var actionHTML='';
+  if(['requested','accepted','arrived'].indexOf(status)>=0){
+    actionHTML='<button class="ghost" id="sharedCancelBtn">配車をキャンセル</button>';
+  }else if(status==='completed'){
+    actionHTML='<div class="receipt"><div><span>'+esc(OPTIONS[state.option].name)+'（'+esc(state.pickup.name)+' → '+esc(state.dest.name)+'）</span><span>'+fmtYen(state.fare)+'</span></div>'+
+      '<div><span>チップ</span><span id="tipAmt">'+fmtYen(state.tip)+'</span></div>'+
+      '<div class="total"><span>合計</span><span id="totalAmt">'+fmtYen(state.fare+state.tip)+'</span></div></div>'+
+      '<p class="sub" style="text-align:center;margin:14px 0 4px">ドライバーを評価</p>'+
+      '<div class="stars" id="stars">'+[1,2,3,4,5].map(function(n){return '<button data-n="'+n+'" class="'+(n<=state.rating?'on':'')+'" aria-label="'+n+'つ星">★</button>'}).join('')+'</div>'+
+      '<div class="tips" id="tips">'+[100,300,500].map(function(n){return '<button data-n="'+n+'" class="'+(state.tip===n?'sel':'')+'">'+fmtYen(n)+'</button>'}).join('')+'</div>'+
+      '<button class="primary" id="sharedDoneBtn">完了</button>';
+  }else if(status==='cancelled'||status==='declined'){
+    actionHTML='<button class="primary" id="sharedAgainBtn">場所・合言葉を確認する</button>';
+  }
+  $('tripBody').innerHTML=
+    '<div class="sharedtag"><span class="conndot on"></span>Firebase共有中 ・ 部屋「'+esc(state.roomCode)+'」</div>'+
+    '<h2>'+esc(title)+'</h2><p class="sub">'+esc(sub)+'</p>'+
+    '<div class="progress"><i style="width:'+progress+'%"></i></div>'+
+    '<p class="sub" style="margin:0">'+esc(state.pickup.name)+' → '+esc(state.dest.name)+' ・ '+esc(OPTIONS[state.option].name)+' ・ 見積もり '+fmtYen(state.fare)+'</p>'+
+    driverHTML+pinHTML+
+    '<p class="locnote" id="locNote">'+esc(state.locError||'位置情報が許可されると、あなたの現在地をドライバー側へ共有します。')+'</p>'+
+    sharedChatHTML(data)+actionHTML;
+  updateSharedMap(status,data,req);
+  bindSharedChat();
+  if(draft){var input=$('chatInput');if(input){input.value=draft;if(hadFocus)input.focus()}}
+  var cancelBtn=$('sharedCancelBtn');
+  if(cancelBtn)cancelBtn.onclick=cancelSharedTrip;
+  var againBtn=$('sharedAgainBtn');
+  if(againBtn)againBtn.onclick=leaveSharedToSearch;
+  var doneBtn=$('sharedDoneBtn');
+  if(doneBtn){
+    document.querySelectorAll('#stars button').forEach(function(b){
+      b.onclick=function(){state.rating=+b.dataset.n;renderShared(state.sharedData||{})};
+    });
+    document.querySelectorAll('#tips button').forEach(function(b){
+      b.onclick=function(){state.tip=(state.tip===+b.dataset.n)?0:+b.dataset.n;renderShared(state.sharedData||{})};
+    });
+    doneBtn.onclick=function(){
+      if(state.roomRef){
+        state.roomRef.child('request/feedback').set({
+          passengerRating:state.rating||null,tip:state.tip,totalFare:state.fare+state.tip,updatedAt:serverNow()
+        }).catch(function(){});
+        state.roomRef.child('request').update({passengerRating:state.rating||null,tip:state.tip,updatedAt:serverNow()}).catch(function(){});
+      }
+      cleanupShared(true);
+      $('tripBody').innerHTML='<h2>ありがとうございました</h2><p class="sub">'+esc(state.pickup.name)+' → '+esc(state.dest.name)+'<br>合計 '+fmtYen(state.fare+state.tip)+(state.rating?' ・ ★'+state.rating+'で評価しました':'')+'</p><button class="primary" id="againBtn">新しい配車をリクエスト</button>';
+      state.shared=false;
+      $('againBtn').onclick=function(){showStep('stepSearch');mapRoute(state.pickup,state.dest);refreshRoomStatus()};
+    };
+  }
+  if(status==='completed'||status==='cancelled'||status==='declined'){
+    if(state.watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(state.watchId);state.watchId=null}
+  }
+}
+function handleRoomError(err){
+  var msg='Firebaseに接続できませんでした。通信環境とデータベースのルール（rooms の読み書き許可）を確認してください。';
+  $('tripBody').innerHTML='<h2>共有に失敗しました</h2><p class="sub">'+msg+'</p><p class="note">'+esc(err&&err.message?err.message:'')+'</p><button class="primary" id="sharedBackBtn">戻って確認する</button>';
+  $('sharedBackBtn').onclick=leaveSharedToSearch;
+}
+function startSharedRequest(st){
+  var db=initFirebase();
+  if(!db){
+    showStep('stepTrip');
+    $('tripBody').innerHTML='<h2>Firebaseを読み込めませんでした</h2><p class="sub">通信環境を確認して、もう一度お試しください。合言葉を消すとAIドライバーで遊べます。</p><button class="primary" id="sharedBackBtn">戻る</button>';
+    $('sharedBackBtn').onclick=function(){showStep('stepSearch')};
+    return;
+  }
+  cleanupShared(true);
+  state.shared=true;state.roomCode=normalizeRoomCode($('roomCode').value);
+  $('roomCode').value=state.roomCode;
+  state.requestId='req-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  state.requestStartedAt=Date.now();state.lastMapKey='';state.locError='';
+  var option=OPTIONS[state.option],name=passengerDisplayName();
+  var request={
+    requestId:state.requestId,
+    status:'requested',state:'requested',phase:'requested',
+    pickup:placePayload(state.pickup),destination:placePayload(state.dest),dest:placePayload(state.dest),
+    vehicleType:option.name,carType:option.name,option:option.name,
+    vehicle:{type:option.name,name:option.name,desc:option.desc},
+    fare:state.fare,fareEstimate:state.fare,estimatedFare:state.fare,
+    distanceKm:Math.round(st.km*10)/10,durationMinutes:st.mins,
+    pin:state.pin,ridePin:state.pin,pickupPin:state.pin,
+    passengerName:name,riderName:name,passenger:{name:name},
+    createdAt:serverNow(),updatedAt:serverNow()
+  };
+  state.roomRef=db.ref('rooms/'+state.roomCode);
+  showStep('stepTrip');
+  renderShared({request:request,messages:{}});
+  state.roomRef.update({
+    request:request,messages:null,passengerLocation:null,
+    status:'requested',state:'requested',updatedAt:serverNow()
+  }).then(function(){
+    if(!state.shared)return;
+    state.roomHandler=function(snap){renderShared(snap.val()||{})};
+    state.roomRef.on('value',state.roomHandler,handleRoomError);
+    startPassengerLocation();
+  }).catch(handleRoomError);
+}
+function cancelSharedTrip(){
+  if(!state.roomRef){leaveSharedToSearch();return}
+  var updates={};
+  updates['request/status']='cancelled';
+  updates['request/state']='cancelled';
+  updates['request/phase']='cancelled';
+  updates['request/cancelledBy']='passenger';
+  updates['request/updatedAt']=serverNow();
+  updates['status']='cancelled';
+  updates['state']='cancelled';
+  updates['updatedAt']=serverNow();
+  state.roomRef.update(updates).catch(handleRoomError);
+  if(state.watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(state.watchId);state.watchId=null}
+}
+$('roomCode').addEventListener('input',function(){
+  if(this.value.trim())initFirebase();
+  refreshRoomStatus();
+});
+$('roomCode').addEventListener('blur',function(){
+  this.value=normalizeRoomCode(this.value);refreshRoomStatus();
+});
+$('genRoom').onclick=function(){
+  var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code='',buf=new Uint32Array(12);
+  crypto.getRandomValues(buf);
+  for(var i=0;i<12;i++)code+=chars.charAt(buf[i]%chars.length);
+  $('roomCode').value=code;initFirebase();refreshRoomStatus();$('roomCode').focus();
+};
+refreshRoomStatus();
+
+$('requestBtn').onclick=function(){
+  var st=tripStats();
+  state.fare=Math.round(baseFare(st.km)*OPTIONS[state.option].mult/10)*10;
+  state.pin=String(Math.floor(1000+Math.random()*9000));
+  state.rating=0;state.tip=0;
+  if(normalizeRoomCode($('roomCode').value)){startSharedRequest(st);return}
+  state.shared=false;
+  showStep('stepTrip');
+  $('tripBody').innerHTML='<div class="searching"><div class="spinner"></div><div><h2 style="margin:0">ドライバーを探しています…</h2><p class="sub" style="margin:4px 0 0">'+esc(OPTIONS[state.option].name)+' ・ '+esc(state.pickup.name)+' → '+esc(state.dest.name)+'</p></div></div><button class="ghost" id="cancelBtn">キャンセル</button>';
+  $('cancelBtn').onclick=cancelTrip;
+  later(function(){driverFound(st)},2600);
+};
+function cancelTrip(){
+  clearTimers();
+  $('tripBody').innerHTML='<h2>キャンセルしました</h2><p class="sub">料金は発生していません。</p><button class="primary" id="againBtn">もう一度探す</button>';
+  $('againBtn').onclick=function(){showStep('stepSearch')};
+}
+function driverFound(st){
+  var d=DRIVERS[Math.floor(Math.random()*DRIVERS.length)];
+  state.driver=d;
+  var etaMin=3+Math.floor(Math.random()*4);
+  /* driver start point offset from pickup */
+  var start={lat:state.pickup.lat+0.012,lng:state.pickup.lng-0.014,name:'ドライバー'};
+  mapRoute(start,state.pickup);
+  $('tripBody').innerHTML=
+    '<h2 id="tripTitle">ドライバーが向かっています</h2>'+
+    '<p class="sub" id="tripSub">到着まで約<span id="etaLeft">'+etaMin+'</span>分 ・ '+esc(state.pickup.name)+'でお待ちください</p>'+
+    '<div class="progress"><i id="prog"></i></div>'+
+    '<div class="driver"><div class="avatar">'+d.initial+'</div><div class="meta"><b>'+esc(d.name)+'</b><span>★ '+d.rating+' ・ 乗車 '+d.trips+'</span><span>'+esc(d.car)+'</span></div><div class="plate"><b>'+esc(d.plate)+'</b><span>ナンバー</span></div></div>'+
+    '<div class="pinbox"><div class="code">'+state.pin+'</div><p><b>乗車PIN</b><br>乗車のときにドライバーへこの4桁を伝えてください。</p></div>'+
+    '<div class="msg" id="driverMsg"><b>'+esc(d.name)+' さん</b>ご予約ありがとうございます。'+esc(state.pickup.name)+'へ向かっています。</div>'+
+    '<button class="ghost" id="cancelBtn">配車をキャンセル</button>';
+  $('cancelBtn').onclick=cancelTrip;
+  var total=etaMin*2; /* accelerated: 2s per minute */
+  var elapsed=0;
+  var iv=setInterval(function(){
+    elapsed++;
+    var pct=Math.min(100,elapsed/total*100);
+    var bar=$('prog');if(!bar){clearInterval(iv);return}
+    bar.style.width=pct+'%';
+    var left=Math.max(0,etaMin-Math.floor(elapsed/2));
+    $('etaLeft').textContent=left;
+    if(elapsed===Math.floor(total/2)){
+      $('driverMsg').innerHTML='<b>'+esc(d.name)+' さん</b>近くまで来ました。'+esc(state.pickup.name)+'の分かりやすい場所でお待ちください。';
+    }
+    if(elapsed>=total){clearInterval(iv);driverArrived(st)}
+  },1000);
+  state.timers.push(iv);
+}
+function driverArrived(st){
+  mapShow(state.pickup.lat+','+state.pickup.lng,16);
+  var d=state.driver;
+  $('tripTitle').textContent='ドライバーが到着しました';
+  $('tripSub').textContent=d.car+'（'+d.plate+'）が'+state.pickup.name+'に到着しています。';
+  $('driverMsg').innerHTML='<b>'+esc(d.name)+' さん</b>到着しました。乗車PINを教えてください。';
+  var cb=$('cancelBtn');if(cb)cb.remove();
+  var btn=document.createElement('button');
+  btn.className='primary';btn.textContent='PINを伝えて乗車する';
+  btn.onclick=function(){startRide(st)};
+  $('tripBody').appendChild(btn);
+}
+function startRide(st){
+  mapRoute(state.pickup,state.dest);
+  var d=state.driver;
+  $('tripBody').innerHTML=
+    '<h2>目的地へ向かっています</h2>'+
+    '<p class="sub">'+esc(state.dest.name)+'まで約'+st.km.toFixed(1)+'km ・ 約'+st.mins+'分</p>'+
+    '<div class="progress"><i id="prog"></i></div>'+
+    '<div class="driver"><div class="avatar">'+d.initial+'</div><div class="meta"><b>'+esc(d.name)+'</b><span>★ '+d.rating+'</span><span>'+esc(d.car)+' ・ '+esc(d.plate)+'</span></div></div>'+
+    '<div class="msg"><b>'+esc(d.name)+' さん</b>ご乗車ありがとうございます。'+esc(state.dest.name)+'まで安全運転で向かいます。</div>';
+  var total=Math.max(8,Math.min(24,Math.round(st.mins/2)));
+  var elapsed=0;
+  var iv=setInterval(function(){
+    elapsed++;
+    var bar=$('prog');if(!bar){clearInterval(iv);return}
+    bar.style.width=Math.min(100,elapsed/total*100)+'%';
+    if(elapsed>=total){clearInterval(iv);finishRide(st)}
+  },1000);
+  state.timers.push(iv);
+}
+function finishRide(st){
+  mapShow(state.dest.lat+','+state.dest.lng,15);
+  var d=state.driver;
+  $('tripBody').innerHTML=
+    '<h2>'+esc(state.dest.name)+'に到着しました</h2>'+
+    '<p class="sub">'+esc(d.name)+' さんの乗車はいかがでしたか？</p>'+
+    '<div class="stars" id="stars">'+[1,2,3,4,5].map(function(n){return '<button data-n="'+n+'" aria-label="'+n+'つ星">★</button>'}).join('')+'</div>'+
+    '<p class="sub" style="text-align:center;margin-bottom:8px">チップ（任意）</p>'+
+    '<div class="tips" id="tips">'+[100,300,500].map(function(n){return '<button data-n="'+n+'">'+fmtYen(n)+'</button>'}).join('')+'</div>'+
+    '<div class="receipt">'+
+      '<div><span>'+esc(OPTIONS[state.option].name)+'（'+st.km.toFixed(1)+'km）</span><span>'+fmtYen(state.fare)+'</span></div>'+
+      '<div><span>チップ</span><span id="tipAmt">'+fmtYen(0)+'</span></div>'+
+      '<div class="total"><span>合計（カード •••• 4242）</span><span id="totalAmt">'+fmtYen(state.fare)+'</span></div>'+
+    '</div>'+
+    '<button class="primary" id="doneBtn">完了</button>';
+  document.querySelectorAll('#stars button').forEach(function(b){
+    b.onclick=function(){
+      state.rating=+b.dataset.n;
+      document.querySelectorAll('#stars button').forEach(function(x){x.classList.toggle('on',+x.dataset.n<=state.rating)});
+    };
+  });
+  document.querySelectorAll('#tips button').forEach(function(b){
+    b.onclick=function(){
+      state.tip=(state.tip===+b.dataset.n)?0:+b.dataset.n;
+      document.querySelectorAll('#tips button').forEach(function(x){x.classList.toggle('sel',+x.dataset.n===state.tip)});
+      $('tipAmt').textContent=fmtYen(state.tip);
+      $('totalAmt').textContent=fmtYen(state.fare+state.tip);
+    };
+  });
+  $('doneBtn').onclick=function(){
+    $('tripBody').innerHTML='<h2>ありがとうございました</h2><p class="sub">'+esc(state.pickup.name)+' → '+esc(state.dest.name)+'<br>合計 '+fmtYen(state.fare+state.tip)+(state.rating?' ・ ★'+state.rating+'で評価しました':'')+'</p><button class="primary" id="againBtn">新しい配車をリクエスト</button>';
+    $('againBtn').onclick=function(){showStep('stepSearch');mapRoute(state.pickup,state.dest)};
+  };
+}
+refreshReady();
+</script>
+</body>
+</html>
